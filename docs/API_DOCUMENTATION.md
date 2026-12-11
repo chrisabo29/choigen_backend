@@ -54,6 +54,8 @@ Các POST trong `/auth` trừ logout chia sẻ giới hạn 100 request/IP trong
 
 Email đã dùng trả `409` khi đăng ký. OTP, token đăng ký hoặc token đặt lại hết hiệu lực trả `400`. Login sai, refresh không hợp lệ hoặc mật khẩu hiện tại sai trả `401`. Tài khoản đổi thông tin xác thực trong lúc xử lý đổi mật khẩu có thể trả `409`. Xem [quy tắc phiên và OTP](BUSINESS_RULES.md#tài-khoản-và-phiên).
 
+Backend gửi OTP qua Gmail API. Với `POST /auth/register`, `200` được trả sau khi lệnh gửi của Gmail API hoàn tất. Nếu cấu hình Gmail thiếu hoặc lệnh gửi thất bại, API hủy OTP đăng ký vừa cấp và trả `503` với `message` là `Hiện không thể gửi email. Vui lòng thử lại sau` và `errors: null`. `POST /auth/forgot-password` gửi email bất đồng bộ khi có tài khoản và OTP mới, nên phản hồi `200` chung không xác nhận thư đã gửi hoặc đã tới hộp thư. [Cấu hình Gmail API](DEPLOYMENT.md#gmail-api-cho-email-otp)
+
 ## Sản phẩm, thông số và đánh giá
 
 Tất cả endpoint trong bảng dùng `GET`, truy cập công khai và trả `200` khi thành công.

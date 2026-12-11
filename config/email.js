@@ -1,26 +1,46 @@
-const nodemailer = require('nodemailer');
+
+const { google } = require('googleapis');
 const HttpError = require('../utils/http-error');
 
+let gmailClient = null;
+
 function createEmailTransport() {
-    const { EMAIL_HOST, EMAIL_PORT = '587', EMAIL_USER, EMAIL_PASSWORD, EMAIL_FROM } = process.env;
-    const port = Number(EMAIL_PORT);
-    if (!EMAIL_HOST?.trim() || !EMAIL_USER?.trim() || !EMAIL_PASSWORD || !EMAIL_FROM?.trim() ||
-        !/^\d+$/.test(EMAIL_PORT) || !Number.isInteger(port) || port < 1 || port > 65535) {
-        throw new HttpError(503, 'Cấu hình SMTP chưa đầy đủ hoặc không hợp lệ');
+    if (gmailClient) return gmailClient;
+
+    const {
+        GMAIL_USER,
+        GMAIL_CLIENT_ID,
+        GMAIL_CLIENT_SECRET,
+        GMAIL_REFRESH_TOKEN
+    } = process.env;
+
+    if (
+        !GMAIL_USER?.trim() ||
+        !GMAIL_CLIENT_ID?.trim() ||
+        !GMAIL_CLIENT_SECRET?.trim() ||
+        !GMAIL_REFRESH_TOKEN?.trim()
+    ) {
+        throw new HttpError(
+            503,
+            'Cấu hình Gmail API chưa đầy đủ'
+        );
     }
 
-    const secure = port === 465;
-    return nodemailer.createTransport({
-        host: EMAIL_HOST.trim(),
-        port,
-        secure,
-        requireTLS: !secure,
-        auth: { user: EMAIL_USER.trim(), pass: EMAIL_PASSWORD },
-        dnsTimeout: 5000,
-        connectionTimeout: 8000,
-        greetingTimeout: 5000,
-        socketTimeout: 10000
-    }, { from: EMAIL_FROM.trim() });
+    const oauth2Client = new google.auth.OAuth2(
+        GMAIL_CLIENT_ID.trim(),
+        GMAIL_CLIENT_SECRET.trim()
+    );
+
+    oauth2Client.setCredentials({
+        refresh_token: GMAIL_REFRESH_TOKEN.trim()
+    });
+
+    gmailClient = google.gmail({
+        version: 'v1',
+        auth: oauth2Client
+    });
+
+    return gmailClient;
 }
 
 module.exports = createEmailTransport;

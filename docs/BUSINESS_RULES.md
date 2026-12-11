@@ -5,8 +5,9 @@ Xem [tài liệu API](API_DOCUMENTATION.md) cho validation, mã HTTP và cấu t
 ## Tài khoản và phiên
 
 - Đăng ký tạo hồ sơ tạm trong Redis với tên và mật khẩu đã băm bằng bcrypt. Tài khoản MySQL với vai trò mặc định `USER` chỉ được tạo khi `email`, `otp` và `registrationToken` khớp. Gửi lại thành công thay thử thách và token trước đó cho cùng email.
-- OTP sống 5 phút và thời gian chờ gửi lại là 60 giây cho mỗi mục đích và email. Redis lưu HMAC của OTP. Mỗi thử thách bị hủy sau 5 lần nhập sai. Với đăng ký, token phải khớp để lần nhập sai được tính. OTP hợp lệ bị tiêu thụ khi xác thực.
+- OTP có hiệu lực 300 giây (5 phút) kể từ khi cấp trong Redis. Thời gian chờ gửi lại là 60 giây cho mỗi mục đích và email. Redis lưu HMAC của OTP. Mỗi thử thách bị hủy sau 5 lần nhập sai. Với đăng ký, token phải khớp để lần nhập sai được tính. OTP hợp lệ bị tiêu thụ khi xác thực.
 - Khi quên mật khẩu, API trả thông báo chung cho mọi email hợp lệ. Nếu có tài khoản và cấp được OTP mới, việc gửi email diễn ra bất đồng bộ. Xác thực thành công cấp `resetToken` dùng một lần trong 5 phút.
+- Hai luồng dùng cùng template OTP với tiêu đề và hướng dẫn riêng. Email có bản HTML và văn bản UTF-8. Bản HTML tham chiếu logo CHOIGEN bằng CID. Backend đóng gói nội dung thành MIME, đính kèm `assets/choigen-email-logo.png` dạng inline và mã hóa toàn bộ email bằng Base64URL trước khi gửi qua Gmail API. [Cấu hình Gmail API](DEPLOYMENT.md#gmail-api-cho-email-otp)
 - Access JWT sống 15 phút. Refresh token nằm trong cookie `choigen_refresh` và được xoay qua Redis. Sau khi xoay, chỉ token mới của phiên còn hiệu lực trong phần thời gian còn lại của phiên tối đa 7 ngày. Đăng xuất thu hồi phiên tương ứng.
 - Đổi hoặc đặt lại mật khẩu làm phiên refresh cũ mất hiệu lực vì phiên được ràng buộc với phiên bản thông tin xác thực. Access JWT đã cấp vẫn có thể dùng đến khi hết hạn nếu tài khoản còn tồn tại.
 - Hồ sơ cá nhân cho phép cập nhật họ tên. `role` vẫn có trong schema và response hồ sơ. Các route hiện tại dùng quyền của tài khoản đã xác thực hoặc quyền sở hữu bản ghi.

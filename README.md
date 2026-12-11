@@ -4,7 +4,7 @@ API Express của website tìm kiếm, so sánh và xếp hạng sản phẩm. D
 
 ## Công nghệ và cấu trúc
 
-Backend chạy Node.js với CommonJS, Express 5, Joi, JWT qua `jsonwebtoken`, bcrypt và Nodemailer. Model dùng SQL thuần qua `mysql2/promise` với MySQL 8.0.16 trở lên. Redis lưu phiên refresh, thử thách OTP, token đặt lại mật khẩu và bộ đếm giới hạn yêu cầu. Frontend dùng React và Vite.
+Backend chạy Node.js với CommonJS, Express 5, Joi, JWT qua `jsonwebtoken` và bcrypt. `googleapis` gửi email OTP qua Gmail API bằng HTTPS và OAuth 2.0. Model dùng SQL thuần qua `mysql2/promise` với MySQL 8.0.16 trở lên. Redis lưu phiên refresh, thử thách OTP, token đặt lại mật khẩu và bộ đếm giới hạn yêu cầu. Frontend dùng React và Vite.
 
 ```mermaid
 flowchart LR
@@ -15,7 +15,7 @@ flowchart LR
     S --> M["Model"]
     M --> DB[("MySQL")]
     S --> R[("Redis")]
-    S --> SMTP["SMTP"]
+    S --> MAIL["Gmail API qua HTTPS"]
     MW --> R
 ```
 
@@ -32,7 +32,7 @@ flowchart LR
 
 ## Cài đặt cục bộ
 
-1. Dùng Node.js 24 và npm. Khởi động MySQL và Redis. Chuẩn bị SMTP nếu cần kiểm tra gửi email OTP.
+1. Dùng Node.js 24 và npm. Khởi động MySQL và Redis. Nếu cần gửi email OTP, chuẩn bị Gmail cá nhân và cấp quyền theo [hướng dẫn Gmail API](docs/DEPLOYMENT.md#gmail-api-cho-email-otp).
 2. Với database trống, đăng nhập bằng MySQL CLI và nạp schema. Nếu đang dùng schema cũ thiếu `products.sales_count`, áp dụng [migration](../database/choigen_add_sales_count.sql) theo [hướng dẫn deploy](docs/DEPLOYMENT.md).
 3. Nếu cần danh mục cho môi trường phát triển riêng, nạp [seed mẫu](../database/choigen_insert_data.sql) sau schema. Seed có tài khoản kiểm thử. Dùng database trống đã tạo riêng để nạp seed.
 4. Trong `backend`, sao chép [.env.example](.env.example) thành `.env` và điền giá trị cục bộ. Giữ `.env` trong môi trường chạy.
@@ -57,7 +57,10 @@ SOURCE ../database/choigen_insert_data.sql;
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Kết nối MySQL. Cổng mặc định 3306. DDL và seed dùng database `choigen_db`. |
 | `REDIS_HOST`, `REDIS_PORT`, `REDIS_USERNAME`, `REDIS_PASSWORD` | Kết nối Redis. Host mặc định `127.0.0.1`, cổng `6379`, username `default`. |
 | `JWT_ACCESS_SECRET`, `AUTH_HMAC_SECRET` | Hai bí mật khác nhau, mỗi giá trị tối thiểu 32 byte. |
-| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASSWORD`, `EMAIL_FROM` | SMTP. Cổng mặc định 587. Cổng 465 dùng TLS ngay khi kết nối, các cổng khác yêu cầu STARTTLS. |
+| `GMAIL_USER` | Địa chỉ Gmail cá nhân đã cấp quyền gửi, dạng `ten@gmail.com`. Backend dùng địa chỉ này trong trường `From`. |
+| `GMAIL_CLIENT_ID` | Client ID của OAuth 2.0 client loại Web application trong Google Cloud. |
+| `GMAIL_CLIENT_SECRET` | Client secret của cùng OAuth client. Giữ ở Backend. |
+| `GMAIL_REFRESH_TOKEN` | Refresh token do tài khoản `GMAIL_USER` cấp cho cùng OAuth client với scope `https://www.googleapis.com/auth/gmail.send`. SDK dùng token này để lấy access token gửi email. Giữ ở Backend. |
 | `FRONTEND_ORIGIN` | Origin chính xác, gồm scheme và cổng nếu có, bỏ dấu `/` cuối. Dùng `http://localhost:5173` nếu Vite chạy tại địa chỉ mặc định. Có thể bỏ biến khi cùng origin. |
 | `TRUST_PROXY` | Tùy chọn cho danh sách IP hoặc CIDR của proxy đáng tin cậy. Xem [cấu hình production](docs/DEPLOYMENT.md). |
 
