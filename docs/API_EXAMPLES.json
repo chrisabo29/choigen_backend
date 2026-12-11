@@ -1,0 +1,2373 @@
+{
+  "baseUrl": "http://localhost:5000/api/v1",
+  "note": "Ví dụ giả lập theo source. pathExample đã gồm prefix /api/v1. Query được lưu riêng. Thay token, OTP và thông tin đăng nhập mẫu khi gọi thật.",
+  "endpoints": [
+    {
+      "group": "Health",
+      "name": "Kiểm tra API",
+      "request": {
+        "method": "GET",
+        "endpoint": "/api/v1/health",
+        "pathExample": "/api/v1/health"
+      },
+      "success": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "message": "CHOIGEN API is running",
+          "data": {}
+        }
+      },
+      "errors": [
+        {
+          "status": 500,
+          "body": {
+            "success": false,
+            "message": "Có lỗi xảy ra",
+            "errors": null
+          }
+        }
+      ]
+    },
+    {
+      "group": "Authentication",
+      "name": "Gửi OTP đăng ký",
+      "request": {
+        "method": "POST",
+        "endpoint": "/api/v1/auth/register",
+        "pathExample": "/api/v1/auth/register",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "full_name": "Người dùng mẫu",
+          "email": "demo@example.test",
+          "password": "<mat_khau_mau>"
+        }
+      },
+      "success": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "message": "Đã gửi mã xác thực email",
+          "data": {
+            "registrationToken": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+          }
+        }
+      },
+      "errors": [
+        {
+          "status": 400,
+          "body": {
+            "success": false,
+            "message": "Dữ liệu đầu vào không hợp lệ",
+            "errors": [
+              {
+                "field": "body.email",
+                "message": "\"email\" is required"
+              }
+            ]
+          }
+        },
+        {
+          "status": 409,
+          "body": {
+            "success": false,
+            "message": "Email đã được sử dụng",
+            "errors": null
+          }
+        },
+        {
+          "status": 429,
+          "body": {
+            "success": false,
+            "message": "Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau",
+            "errors": null
+          }
+        },
+        {
+          "status": 429,
+          "body": {
+            "success": false,
+            "message": "Vui lòng đợi 60 giây trước khi yêu cầu gửi lại mã",
+            "errors": null
+          }
+        },
+        {
+          "status": 503,
+          "body": {
+            "success": false,
+            "message": "Hiện không thể gửi email. Vui lòng thử lại sau",
+            "errors": null
+          }
+        },
+        {
+          "status": 503,
+          "body": {
+            "success": false,
+            "message": "Cấu hình SMTP chưa đầy đủ hoặc không hợp lệ",
+            "errors": null
+          }
+        },
+        {
+          "status": 403,
+          "body": {
+            "success": false,
+            "message": "Nguồn gửi yêu cầu không được phép",
+            "errors": null
+          }
+        }
+      ]
+    },
+    {
+      "group": "Authentication",
+      "name": "Xác thực email",
+      "request": {
+        "method": "POST",
+        "endpoint": "/api/v1/auth/verify-email",
+        "pathExample": "/api/v1/auth/verify-email",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "email": "demo@example.test",
+          "otp": "000000",
+          "registrationToken": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        }
+      },
+      "success": {
+        "status": 201,
+        "body": {
+          "success": true,
+          "message": "Đăng ký tài khoản thành công",
+          "data": {
+            "id": 8,
+            "full_name": "Người dùng mẫu",
+            "email": "demo@example.test",
+            "role": "USER",
+            "created_at": "2026-01-01T08:00:00.000Z",
+            "updated_at": "2026-01-01T08:00:00.000Z"
+          }
+        }
+      },
+      "errors": [
+        {
+          "status": 400,
+          "body": {
+            "success": false,
+            "message": "Dữ liệu đầu vào không hợp lệ",
+            "errors": [
+              {
+                "field": "body.email",
+                "message": "\"email\" is required"
+              }
+            ]
+          }
+        },
+        {
+          "status": 400,
+          "body": {
+            "success": false,
+            "message": "Mã OTP không hợp lệ hoặc đã hết hạn",
+            "errors": null
+          }
+        },
+        {
+          "status": 409,
+          "body": {
+            "success": false,
+            "message": "Dữ liệu đã tồn tại",
+            "errors": null
+          }
+        },
+        {
+          "status": 429,
+          "body": {
+            "success": false,
+            "message": "Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau",
+            "errors": null
+          }
+        },
+        {
+          "status": 403,
+          "body": {
+            "success": false,
+            "message": "Nguồn gửi yêu cầu không được phép",
+            "errors": null
+          }
+        }
+      ]
+    },
+    {
+      "group": "Authentication",
+      "name": "Đăng nhập",
+      "request": {
+        "method": "POST",
+        "endpoint": "/api/v1/auth/login",
+        "pathExample": "/api/v1/auth/login",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "email": "demo@example.test",
+          "password": "<mat_khau_mau>"
+        },
+        "cookie": "Response đặt cookie refresh."
+      },
+      "success": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "message": "Đăng nhập thành công",
+          "data": {
+            "user": {
+              "id": 8,
+              "full_name": "Người dùng mẫu",
+              "email": "demo@example.test",
+              "role": "USER",
+              "created_at": "2026-01-01T08:00:00.000Z",
+              "updated_at": "2026-01-01T08:00:00.000Z"
+            },
+            "accessToken": "<access_token>",
+            "expiresIn": 900
+          }
+        }
+      },
+      "errors": [
+        {
+          "status": 400,
+          "body": {
+            "success": false,
+            "message": "Dữ liệu đầu vào không hợp lệ",
+            "errors": [
+              {
+                "field": "body.email",
+                "message": "\"email\" is required"
+              }
+            ]
+          }
+        },
+        {
+          "status": 401,
+          "body": {
+            "success": false,
+            "message": "Email hoặc mật khẩu không chính xác",
+            "errors": null
+          }
+        },
+        {
+          "status": 429,
+          "body": {
+            "success": false,
+            "message": "Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau",
+            "errors": null
+          }
+        },
+        {
+          "status": 403,
+          "body": {
+            "success": false,
+            "message": "Nguồn gửi yêu cầu không được phép",
+            "errors": null
+          }
+        }
+      ]
+    },
+    {
+      "group": "Authentication",
+      "name": "Đăng xuất",
+      "request": {
+        "method": "POST",
+        "endpoint": "/api/v1/auth/logout",
+        "pathExample": "/api/v1/auth/logout",
+        "cookie": "Trình duyệt gửi cookie refresh nếu có; response xóa cookie."
+      },
+      "success": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "message": "Đăng xuất thành công",
+          "data": {}
+        }
+      },
+      "errors": [
+        {
+          "status": 403,
+          "body": {
+            "success": false,
+            "message": "Nguồn gửi yêu cầu không được phép",
+            "errors": null
+          }
+        }
+      ]
+    },
+    {
+      "group": "Authentication",
+      "name": "Xem tài khoản hiện tại",
+      "request": {
+        "method": "GET",
+        "endpoint": "/api/v1/auth/me",
+        "pathExample": "/api/v1/auth/me",
+        "headers": {
+          "Authorization": "Bearer <access_token>"
+        }
+      },
+      "success": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "message": "Lấy thông tin tài khoản thành công",
+          "data": {
+            "id": 8,
+            "full_name": "Người dùng mẫu",
+            "email": "demo@example.test",
+            "role": "USER",
+            "created_at": "2026-01-01T08:00:00.000Z",
+            "updated_at": "2026-01-01T08:00:00.000Z"
+          }
+        }
+      },
+      "errors": [
+        {
+          "status": 401,
+          "body": {
+            "success": false,
+            "message": "Bạn cần đăng nhập",
+            "errors": null
+          }
+        },
+        {
+          "status": 401,
+          "body": {
+            "success": false,
+            "message": "Access token không hợp lệ hoặc đã hết hạn",
+            "errors": null
+          }
+        },
+        {
+          "status": 401,
+          "body": {
+            "success": false,
+            "message": "Access token không hợp lệ",
+            "errors": null
+          }
+        },
+        {
+          "status": 401,
+          "body": {
+            "success": false,
+            "message": "Tài khoản không còn khả dụng",
+            "errors": null
+          }
+        },
+        {
+          "status": 403,
+          "body": {
+            "success": false,
+            "message": "Nguồn gửi yêu cầu không được phép",
+            "errors": null
+          }
+        }
+      ]
+    },
+    {
+      "group": "Authentication",
+      "name": "Làm mới phiên",
+      "request": {
+        "method": "POST",
+        "endpoint": "/api/v1/auth/refresh-token",
+        "pathExample": "/api/v1/auth/refresh-token",
+        "cookie": "Request cần cookie refresh còn hợp lệ; response đặt lại cookie sau khi xoay."
+      },
+      "success": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "message": "Làm mới phiên thành công",
+          "data": {
+            "accessToken": "<access_token>",
+            "expiresIn": 900
+          }
+        }
+      },
+      "errors": [
+        {
+          "status": 401,
+          "body": {
+            "success": false,
+            "message": "Phiên làm việc không hợp lệ hoặc đã hết hạn",
+            "errors": null
+          }
+        },
+        {
+          "status": 429,
+          "body": {
+            "success": false,
+            "message": "Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau",
+            "errors": null
+          }
+        },
+        {
+          "status": 403,
+          "body": {
+            "success": false,
+            "message": "Nguồn gửi yêu cầu không được phép",
+            "errors": null
+          }
+        }
+      ]
+    },
+    {
+      "group": "Authentication",
+      "name": "Yêu cầu đặt lại mật khẩu",
+      "request": {
+        "method": "POST",
+        "endpoint": "/api/v1/auth/forgot-password",
+        "pathExample": "/api/v1/auth/forgot-password",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "email": "demo@example.test"
+        }
+      },
+      "success": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "message": "Nếu email có tài khoản, mã đặt lại mật khẩu sẽ được gửi",
+          "data": {}
+        }
+      },
+      "errors": [
+        {
+          "status": 400,
+          "body": {
+            "success": false,
+            "message": "Dữ liệu đầu vào không hợp lệ",
+            "errors": [
+              {
+                "field": "body.email",
+                "message": "\"email\" is required"
+              }
+            ]
+          }
+        },
+        {
+          "status": 429,
+          "body": {
+            "success": false,
+            "message": "Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau",
+            "errors": null
+          }
+        },
+        {
+          "status": 403,
+          "body": {
+            "success": false,
+            "message": "Nguồn gửi yêu cầu không được phép",
+            "errors": null
+          }
+        }
+      ]
+    },
+    {
+      "group": "Authentication",
+      "name": "Xác thực OTP đặt lại",
+      "request": {
+        "method": "POST",
+        "endpoint": "/api/v1/auth/verify-reset-otp",
+        "pathExample": "/api/v1/auth/verify-reset-otp",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "email": "demo@example.test",
+          "otp": "000000"
+        }
+      },
+      "success": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "message": "Xác thực OTP thành công",
+          "data": {
+            "resetToken": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "expiresIn": 300
+          }
+        }
+      },
+      "errors": [
+        {
+          "status": 400,
+          "body": {
+            "success": false,
+            "message": "Dữ liệu đầu vào không hợp lệ",
+            "errors": [
+              {
+                "field": "body.email",
+                "message": "\"email\" is required"
+              }
+            ]
+          }
+        },
+        {
+          "status": 400,
+          "body": {
+            "success": false,
+            "message": "Mã OTP không hợp lệ hoặc đã hết hạn",
+            "errors": null
+          }
+        },
+        {
+          "status": 429,
+          "body": {
+            "success": false,
+            "message": "Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau",
+            "errors": null
+          }
+        },
+        {
+          "status": 403,
+          "body": {
+            "success": false,
+            "message": "Nguồn gửi yêu cầu không được phép",
+            "errors": null
+          }
+        }
+      ]
+    },
+    {
+      "group": "Authentication",
+      "name": "Đặt lại mật khẩu",
+      "request": {
+        "method": "POST",
+        "endpoint": "/api/v1/auth/reset-password",
+        "pathExample": "/api/v1/auth/reset-password",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "resetToken": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "newPassword": "<mat_khau_mau>"
+        },
+        "cookie": "Response gửi Set-Cookie để xóa cookie refresh."
+      },
+      "success": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "message": "Đặt lại mật khẩu thành công",
+          "data": {}
+        }
+      },
+      "errors": [
+        {
+          "status": 400,
+          "body": {
+            "success": false,
+            "message": "Dữ liệu đầu vào không hợp lệ",
+            "errors": [
+              {
+                "field": "body.resetToken",
+                "message": "\"resetToken\" is required"
+              }
+            ]
+          }
+        },
+        {
+          "status": 400,
+          "body": {
+            "success": false,
+            "message": "Mã đặt lại mật khẩu không hợp lệ hoặc đã hết hạn",
+            "errors": null
+          }
+        },
+        {
+          "status": 429,
+          "body": {
+            "success": false,
+            "message": "Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau",
+            "errors": null
+          }
+        },
+        {
+          "status": 403,
+          "body": {
+            "success": false,
+            "message": "Nguồn gửi yêu cầu không được phép",
+            "errors": null
+          }
+        }
+      ]
+    },
+    {
+      "group": "Users",
+      "name": "Xem hồ sơ cá nhân",
+      "request": {
+        "method": "GET",
+        "endpoint": "/api/v1/users/me",
+        "pathExample": "/api/v1/users/me",
+        "headers": {
+          "Authorization": "Bearer <access_token>"
+        }
+      },
+      "success": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "message": "Lấy thông tin tài khoản thành công",
+          "data": {
+            "id": 8,
+            "full_name": "Người dùng mẫu",
+            "email": "demo@example.test",
+            "role": "USER",
+            "created_at": "2026-01-01T08:00:00.000Z",
+            "updated_at": "2026-01-01T08:00:00.000Z"
+          }
+        }
+      },
+      "errors": [
+        {
+          "status": 401,
+          "body": {
+            "success": false,
+            "message": "Bạn cần đăng nhập",
+            "errors": null
+          }
+        },
+        {
+          "status": 401,
+          "body": {
+            "success": false,
+            "message": "Access token không hợp lệ hoặc đã hết hạn",
+            "errors": null
+          }
+        },
+        {
+          "status": 401,
+          "body": {
+            "success": false,
+            "message": "Access token không hợp lệ",
+            "errors": null
+          }
+        },
+        {
+          "status": 401,
+          "body": {
+            "success": false,
+            "message": "Tài khoản không còn khả dụng",
+            "errors": null
+          }
+        }
+      ]
+    },
+    {
+      "group": "Users",
+      "name": "Cập nhật họ tên",
+      "request": {
+        "method": "PUT",
+        "endpoint": "/api/v1/users/me",
+        "pathExample": "/api/v1/users/me",
+        "headers": {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer <access_token>"
+        },
+        "body": {
+          "full_name": "Tên mới"
+        }
+      },
+      "success": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "message": "Cập nhật hồ sơ thành công",
+          "data": {
+            "id": 8,
+            "full_name": "Tên mới",
+            "email": "demo@example.test",
+            "role": "USER",
+            "created_at": "2026-01-01T08:00:00.000Z",
+            "updated_at": "2026-01-01T08:00:00.000Z"
+          }
+        }
+      },
+      "errors": [
+        {
+          "status": 400,
+          "body": {
+            "success": false,
+            "message": "Dữ liệu đầu vào không hợp lệ",
+            "errors": [
+              {
+                "field": "body.full_name",
+                "message": "\"full_name\" is required"
+              }
+            ]
+          }
+        },
+        {
+          "status": 404,
+          "body": {
+            "success": false,
+            "message": "Không tìm thấy tài khoản",
+            "errors": null
+          }
+        },
+        {
+          "status": 401,
+          "body": {
+            "success": false,
+            "message": "Bạn cần đăng nhập",
+            "errors": null
+          }
+        },
+        {
+          "status": 401,
+          "body": {
+            "success": false,
+            "message": "Access token không hợp lệ hoặc đã hết hạn",
+            "errors": null
+          }
+        },
+        {
+          "status": 401,
+          "body": {
+            "success": false,
+            "message": "Access token không hợp lệ",
+            "errors": null
+          }
+        },
+        {
+          "status": 401,
+          "body": {
+            "success": false,
+            "message": "Tài khoản không còn khả dụng",
+            "errors": null
+          }
+        }
+      ]
+    },
+    {
+      "group": "Users",
+      "name": "Đổi mật khẩu",
+      "request": {
+        "method": "PUT",
+        "endpoint": "/api/v1/users/me/password",
+        "pathExample": "/api/v1/users/me/password",
+        "headers": {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer <access_token>"
+        },
+        "body": {
+          "currentPassword": "<mat_khau_mau>",
+          "newPassword": "<mat_khau_moi_mau>"
+        },
+        "cookie": "Response gửi Set-Cookie để xóa cookie refresh."
+      },
+      "success": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "message": "Đổi mật khẩu thành công",
+          "data": {}
+        }
+      },
+      "errors": [
+        {
+          "status": 400,
+          "body": {
+            "success": false,
+            "message": "Dữ liệu đầu vào không hợp lệ",
+            "errors": [
+              {
+                "field": "body.newPassword",
+                "message": "\"newPassword\" is required"
+              }
+            ]
+          }
+        },
+        {
+          "status": 401,
+          "body": {
+            "success": false,
+            "message": "Mật khẩu hiện tại không chính xác",
+            "errors": null
+          }
+        },
+        {
+          "status": 409,
+          "body": {
+            "success": false,
+            "message": "Thông tin xác thực đã thay đổi. Vui lòng thử lại",
+            "errors": null
+          }
+        },
+        {
+          "status": 429,
+          "body": {
+            "success": false,
+            "message": "Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau",
+            "errors": null
+          }
+        },
+        {
+          "status": 401,
+          "body": {
+            "success": false,
+            "message": "Bạn cần đăng nhập",
+            "errors": null
+          }
+        },
+        {
+          "status": 401,
+          "body": {
+            "success": false,
+            "message": "Access token không hợp lệ hoặc đã hết hạn",
+            "errors": null
+          }
+        },
+        {
+          "status": 401,
+          "body": {
+            "success": false,
+            "message": "Access token không hợp lệ",
+            "errors": null
+          }
+        },
+        {
+          "status": 401,
+          "body": {
+            "success": false,
+            "message": "Tài khoản không còn khả dụng",
+            "errors": null
+          }
+        }
+      ]
+    },
+    {
+      "group": "Products",
+      "name": "Danh sách sản phẩm",
+      "request": {
+        "method": "GET",
+        "endpoint": "/api/v1/products",
+        "pathExample": "/api/v1/products",
+        "query": {
+          "sortBy": "sold",
+          "order": "desc",
+          "page": 0,
+          "size": 8
+        }
+      },
+      "success": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "message": "Lấy danh sách sản phẩm thành công",
+          "data": {
+            "items": [
+              {
+                "id": 12,
+                "product_group": "Áo",
+                "name": "Áo cotton mẫu",
+                "brand_id": 3,
+                "description": null,
+                "price": "199000.00",
+                "sales_count": 125,
+                "image_url": "https://example.test/ao.jpg",
+                "product_url": null,
+                "created_at": "2026-01-01T08:00:00.000Z",
+                "updated_at": "2026-01-01T08:00:00.000Z",
+                "brand": null,
+                "productSpec": null,
+                "productRating": null
+              }
+            ],
+            "pagination": {
+              "page": 0,
+              "size": 8,
+              "total": 1,
+              "totalPages": 1
+            }
+          }
+        }
+      },
+      "errors": [
+        {
+          "status": 400,
+          "body": {
+            "success": false,
+            "message": "Dữ liệu đầu vào không hợp lệ",
+            "errors": [
+              {
+                "field": "query.sortBy",
+                "message": "\"sortBy\" must be one of [name, price, created_at, rating, sold]"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group": "Products",
+      "name": "Tìm theo nhóm hoặc tên",
+      "request": {
+        "method": "GET",
+        "endpoint": "/api/v1/products/search",
+        "pathExample": "/api/v1/products/search",
+        "query": {
+          "keyword": "Áo",
+          "page": 0,
+          "size": 8
+        }
+      },
+      "success": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "message": "Tìm sản phẩm thành công",
+          "data": {
+            "items": [
+              {
+                "id": 12,
+                "product_group": "Áo",
+                "name": "Áo cotton mẫu",
+                "brand_id": 3,
+                "description": null,
+                "price": "199000.00",
+                "sales_count": 125,
+                "image_url": "https://example.test/ao.jpg",
+                "product_url": null,
+                "created_at": "2026-01-01T08:00:00.000Z",
+                "updated_at": "2026-01-01T08:00:00.000Z",
+                "brand": null,
+                "productSpec": null,
+                "productRating": null
+              }
+            ],
+            "pagination": {
+              "page": 0,
+              "size": 8,
+              "total": 1,
+              "totalPages": 1
+            }
+          }
+        }
+      },
+      "errors": [
+        {
+          "status": 400,
+          "body": {
+            "success": false,
+            "message": "Dữ liệu đầu vào không hợp lệ",
+            "errors": [
+              {
+                "field": "query.keyword",
+                "message": "\"keyword\" is required"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group": "Products",
+      "name": "Top nhóm bán chạy",
+      "request": {
+        "method": "GET",
+        "endpoint": "/api/v1/products/top-selling-categories",
+        "pathExample": "/api/v1/products/top-selling-categories"
+      },
+      "success": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "message": "Lấy các nhóm sản phẩm bán chạy thành công",
+          "data": {
+            "items": [
+              {
+                "product_group": "Áo",
+                "total_sales": 205
+              }
+            ]
+          }
+        }
+      },
+      "errors": [
+        {
+          "status": 500,
+          "body": {
+            "success": false,
+            "message": "Có lỗi xảy ra",
+            "errors": null
+          }
+        }
+      ]
+    },
+    {
+      "group": "Products",
+      "name": "Sản phẩm bán chạy nhất theo nhóm",
+      "request": {
+        "method": "GET",
+        "endpoint": "/api/v1/products/top-selling-categories/:categoryName",
+        "pathExample": "/api/v1/products/top-selling-categories/%C3%81o",
+        "pathParams": {
+          "categoryName": "Áo"
+        }
+      },
+      "success": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "message": "Lấy sản phẩm bán chạy nhất trong nhóm thành công",
+          "data": {
+            "id": 12,
+            "product_group": "Áo",
+            "name": "Áo cotton mẫu",
+            "brand_id": 3,
+            "description": null,
+            "price": "199000.00",
+            "sales_count": 125,
+            "image_url": "https://example.test/ao.jpg",
+            "product_url": null,
+            "created_at": "2026-01-01T08:00:00.000Z",
+            "updated_at": "2026-01-01T08:00:00.000Z",
+            "brand": null,
+            "productSpec": null,
+            "productRating": null
+          }
+        }
+      },
+      "errors": [
+        {
+          "status": 400,
+          "body": {
+            "success": false,
+            "message": "Dữ liệu đầu vào không hợp lệ",
+            "errors": [
+              {
+                "field": "params.categoryName",
+                "message": "\"categoryName\" length must be less than or equal to 100 characters long"
+              }
+            ]
+          }
+        },
+        {
+          "status": 404,
+          "body": {
+            "success": false,
+            "message": "Không tìm thấy nhóm sản phẩm",
+            "errors": null
+          }
+        }
+      ]
+    },
+    {
+      "group": "Products",
+      "name": "Sản phẩm theo thương hiệu",
+      "request": {
+        "method": "GET",
+        "endpoint": "/api/v1/products/brands/:brandId",
+        "pathExample": "/api/v1/products/brands/3",
+        "pathParams": {
+          "brandId": "3"
+        },
+        "query": {
+          "page": 0,
+          "size": 8
+        }
+      },
+      "success": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "message": "Lấy danh sách sản phẩm theo thương hiệu thành công",
+          "data": {
+            "items": [
+              {
+                "id": 12,
+                "product_group": "Áo",
+                "name": "Áo cotton mẫu",
+                "brand_id": 3,
+                "description": null,
+                "price": "199000.00",
+                "sales_count": 125,
+                "image_url": "https://example.test/ao.jpg",
+                "product_url": null,
+                "created_at": "2026-01-01T08:00:00.000Z",
+                "updated_at": "2026-01-01T08:00:00.000Z",
+                "brand": null,
+                "productSpec": null,
+                "productRating": null
+              }
+            ],
+            "pagination": {
+              "page": 0,
+              "size": 8,
+              "total": 1,
+              "totalPages": 1
+            }
+          }
+        }
+      },
+      "errors": [
+        {
+          "status": 400,
+          "body": {
+            "success": false,
+            "message": "Dữ liệu đầu vào không hợp lệ",
+            "errors": [
+              {
+                "field": "params.brandId",
+                "message": "\"brandId\" with value \"abc\" fails to match the required pattern: /^[1-9][0-9]{0,18}$/"
+              }
+            ]
+          }
+        },
+        {
+          "status": 404,
+          "body": {
+            "success": false,
+            "message": "Không tìm thấy thương hiệu",
+            "errors": null
+          }
+        }
+      ]
+    },
+    {
+      "group": "Products",
+      "name": "Chi tiết sản phẩm",
+      "request": {
+        "method": "GET",
+        "endpoint": "/api/v1/products/:id",
+        "pathExample": "/api/v1/products/12",
+        "pathParams": {
+          "id": "12"
+        }
+      },
+      "success": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "message": "Lấy chi tiết sản phẩm thành công",
+          "data": {
+            "id": 12,
+            "product_group": "Áo",
+            "name": "Áo cotton mẫu",
+            "brand_id": 3,
+            "description": null,
+            "price": "199000.00",
+            "sales_count": 125,
+            "image_url": "https://example.test/ao.jpg",
+            "product_url": null,
+            "created_at": "2026-01-01T08:00:00.000Z",
+            "updated_at": "2026-01-01T08:00:00.000Z",
+            "brand": {
+              "id": 3,
+              "name": "Thương hiệu mẫu",
+              "shopee_url": null,
+              "is_advertiser": 1,
+              "status": 1,
+              "created_at": "2026-01-01T08:00:00.000Z",
+              "updated_at": "2026-01-01T08:00:00.000Z",
+              "products": [],
+              "brand_ads": []
+            },
+            "productSpec": {
+              "id": 24,
+              "product_id": 12,
+              "specifications": {
+                "Chất liệu": "Cotton"
+              },
+              "created_at": "2026-01-01T08:00:00.000Z",
+              "updated_at": "2026-01-01T08:00:00.000Z",
+              "product": null
+            },
+            "productRating": {
+              "id": 30,
+              "product_id": 12,
+              "average_rating": "4.50",
+              "total_reviews": 2,
+              "five_star": 1,
+              "four_star": 1,
+              "three_star": 0,
+              "two_star": 0,
+              "one_star": 0,
+              "updated_at": "2026-01-01T08:00:00.000Z",
+              "product": null
+            }
+          }
+        }
+      },
+      "errors": [
+        {
+          "status": 400,
+          "body": {
+            "success": false,
+            "message": "Dữ liệu đầu vào không hợp lệ",
+            "errors": [
+              {
+                "field": "params.id",
+                "message": "\"id\" with value \"abc\" fails to match the required pattern: /^[1-9][0-9]{0,18}$/"
+              }
+            ]
+          }
+        },
+        {
+          "status": 404,
+          "body": {
+            "success": false,
+            "message": "Không tìm thấy sản phẩm",
+            "errors": null
+          }
+        }
+      ]
+    },
+    {
+      "group": "Brands",
+      "name": "Danh sách thương hiệu",
+      "request": {
+        "method": "GET",
+        "endpoint": "/api/v1/brands",
+        "pathExample": "/api/v1/brands",
+        "query": {
+          "page": 0,
+          "size": 8,
+          "status": true
+        }
+      },
+      "success": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "message": "Lấy danh sách thương hiệu thành công",
+          "data": {
+            "items": [
+              {
+                "id": 3,
+                "name": "Thương hiệu mẫu",
+                "shopee_url": null,
+                "is_advertiser": true,
+                "status": true,
+                "created_at": "2026-01-01T08:00:00.000Z",
+                "updated_at": "2026-01-01T08:00:00.000Z"
+              }
+            ],
+            "pagination": {
+              "page": 0,
+              "size": 8,
+              "total": 1,
+              "totalPages": 1
+            }
+          }
+        }
+      },
+      "errors": [
+        {
+          "status": 400,
+          "body": {
+            "success": false,
+            "message": "Dữ liệu đầu vào không hợp lệ",
+            "errors": [
+              {
+                "field": "query.status",
+                "message": "\"status\" must be a boolean"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group": "Brands",
+      "name": "Thương hiệu có quảng cáo",
+      "request": {
+        "method": "GET",
+        "endpoint": "/api/v1/brands/advertised",
+        "pathExample": "/api/v1/brands/advertised",
+        "query": {
+          "page": 0,
+          "size": 8
+        }
+      },
+      "success": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "message": "Lấy danh sách thương hiệu quảng cáo thành công",
+          "data": {
+            "items": [
+              {
+                "id": 3,
+                "name": "Thương hiệu mẫu",
+                "shopee_url": null,
+                "is_advertiser": true,
+                "status": true,
+                "created_at": "2026-01-01T08:00:00.000Z",
+                "updated_at": "2026-01-01T08:00:00.000Z"
+              }
+            ],
+            "pagination": {
+              "page": 0,
+              "size": 8,
+              "total": 1,
+              "totalPages": 1
+            }
+          }
+        }
+      },
+      "errors": [
+        {
+          "status": 400,
+          "body": {
+            "success": false,
+            "message": "Dữ liệu đầu vào không hợp lệ",
+            "errors": [
+              {
+                "field": "query.status",
+                "message": "\"status\" must be a boolean"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group": "Brands",
+      "name": "Chi tiết thương hiệu",
+      "request": {
+        "method": "GET",
+        "endpoint": "/api/v1/brands/:id",
+        "pathExample": "/api/v1/brands/3",
+        "pathParams": {
+          "id": "3"
+        }
+      },
+      "success": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "message": "Lấy thông tin thương hiệu thành công",
+          "data": {
+            "id": 3,
+            "name": "Thương hiệu mẫu",
+            "shopee_url": null,
+            "is_advertiser": true,
+            "status": true,
+            "created_at": "2026-01-01T08:00:00.000Z",
+            "updated_at": "2026-01-01T08:00:00.000Z"
+          }
+        }
+      },
+      "errors": [
+        {
+          "status": 400,
+          "body": {
+            "success": false,
+            "message": "Dữ liệu đầu vào không hợp lệ",
+            "errors": [
+              {
+                "field": "params.id",
+                "message": "\"id\" with value \"abc\" fails to match the required pattern: /^[1-9][0-9]{0,18}$/"
+              }
+            ]
+          }
+        },
+        {
+          "status": 404,
+          "body": {
+            "success": false,
+            "message": "Không tìm thấy thương hiệu",
+            "errors": null
+          }
+        }
+      ]
+    },
+    {
+      "group": "Brands",
+      "name": "Sản phẩm thuộc thương hiệu",
+      "request": {
+        "method": "GET",
+        "endpoint": "/api/v1/brands/:id/products",
+        "pathExample": "/api/v1/brands/3/products",
+        "pathParams": {
+          "id": "3"
+        },
+        "query": {
+          "page": 0,
+          "size": 8
+        }
+      },
+      "success": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "message": "Lấy danh sách sản phẩm theo thương hiệu thành công",
+          "data": {
+            "items": [
+              {
+                "id": 12,
+                "product_group": "Áo",
+                "name": "Áo cotton mẫu",
+                "brand_id": 3,
+                "description": null,
+                "price": "199000.00",
+                "sales_count": 125,
+                "image_url": "https://example.test/ao.jpg",
+                "product_url": null,
+                "created_at": "2026-01-01T08:00:00.000Z",
+                "updated_at": "2026-01-01T08:00:00.000Z",
+                "brand": null,
+                "productSpec": null,
+                "productRating": null
+              }
+            ],
+            "pagination": {
+              "page": 0,
+              "size": 8,
+              "total": 1,
+              "totalPages": 1
+            }
+          }
+        }
+      },
+      "errors": [
+        {
+          "status": 400,
+          "body": {
+            "success": false,
+            "message": "Dữ liệu đầu vào không hợp lệ",
+            "errors": [
+              {
+                "field": "params.id",
+                "message": "\"id\" with value \"abc\" fails to match the required pattern: /^[1-9][0-9]{0,18}$/"
+              }
+            ]
+          }
+        },
+        {
+          "status": 404,
+          "body": {
+            "success": false,
+            "message": "Không tìm thấy thương hiệu",
+            "errors": null
+          }
+        }
+      ]
+    },
+    {
+      "group": "Product Specifications",
+      "name": "Thông số kỹ thuật",
+      "request": {
+        "method": "GET",
+        "endpoint": "/api/v1/products/:id/specifications",
+        "pathExample": "/api/v1/products/12/specifications",
+        "pathParams": {
+          "id": "12"
+        }
+      },
+      "success": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "message": "Lấy thông số sản phẩm thành công",
+          "data": {
+            "id": 24,
+            "product_id": 12,
+            "specifications": {
+              "Chất liệu": "Cotton"
+            },
+            "created_at": "2026-01-01T08:00:00.000Z",
+            "updated_at": "2026-01-01T08:00:00.000Z",
+            "product": null
+          }
+        }
+      },
+      "errors": [
+        {
+          "status": 400,
+          "body": {
+            "success": false,
+            "message": "Dữ liệu đầu vào không hợp lệ",
+            "errors": [
+              {
+                "field": "params.id",
+                "message": "\"id\" with value \"abc\" fails to match the required pattern: /^[1-9][0-9]{0,18}$/"
+              }
+            ]
+          }
+        },
+        {
+          "status": 404,
+          "body": {
+            "success": false,
+            "message": "Không tìm thấy thông số của sản phẩm",
+            "errors": null
+          }
+        }
+      ]
+    },
+    {
+      "group": "Product Ratings",
+      "name": "Chi tiết thống kê đánh giá",
+      "request": {
+        "method": "GET",
+        "endpoint": "/api/v1/products/:id/ratings",
+        "pathExample": "/api/v1/products/12/ratings",
+        "pathParams": {
+          "id": "12"
+        }
+      },
+      "success": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "message": "Lấy thông tin đánh giá sản phẩm thành công",
+          "data": {
+            "id": 30,
+            "product_id": 12,
+            "average_rating": 4.5,
+            "total_reviews": 2,
+            "five_star": 1,
+            "four_star": 1,
+            "three_star": 0,
+            "two_star": 0,
+            "one_star": 0,
+            "updated_at": "2026-01-01T08:00:00.000Z"
+          }
+        }
+      },
+      "errors": [
+        {
+          "status": 400,
+          "body": {
+            "success": false,
+            "message": "Dữ liệu đầu vào không hợp lệ",
+            "errors": [
+              {
+                "field": "params.id",
+                "message": "\"id\" with value \"abc\" fails to match the required pattern: /^[1-9][0-9]{0,18}$/"
+              }
+            ]
+          }
+        },
+        {
+          "status": 404,
+          "body": {
+            "success": false,
+            "message": "Không tìm thấy sản phẩm",
+            "errors": null
+          }
+        }
+      ]
+    },
+    {
+      "group": "Product Ratings",
+      "name": "Tổng hợp đánh giá",
+      "request": {
+        "method": "GET",
+        "endpoint": "/api/v1/products/:id/ratings/summary",
+        "pathExample": "/api/v1/products/12/ratings/summary",
+        "pathParams": {
+          "id": "12"
+        }
+      },
+      "success": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "message": "Lấy thống kê đánh giá theo số sao thành công",
+          "data": {
+            "average_rating": 4.5,
+            "total_reviews": 2,
+            "five_star": 1,
+            "four_star": 1,
+            "three_star": 0,
+            "two_star": 0,
+            "one_star": 0
+          }
+        }
+      },
+      "errors": [
+        {
+          "status": 400,
+          "body": {
+            "success": false,
+            "message": "Dữ liệu đầu vào không hợp lệ",
+            "errors": [
+              {
+                "field": "params.id",
+                "message": "\"id\" with value \"abc\" fails to match the required pattern: /^[1-9][0-9]{0,18}$/"
+              }
+            ]
+          }
+        },
+        {
+          "status": 404,
+          "body": {
+            "success": false,
+            "message": "Không tìm thấy sản phẩm",
+            "errors": null
+          }
+        }
+      ]
+    },
+    {
+      "group": "Comparisons",
+      "name": "Kiểm tra lựa chọn",
+      "request": {
+        "method": "POST",
+        "endpoint": "/api/v1/comparisons/validate",
+        "pathExample": "/api/v1/comparisons/validate",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "productIds": [
+            12,
+            13
+          ]
+        }
+      },
+      "success": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "message": "Danh sách sản phẩm hợp lệ",
+          "data": {
+            "valid": true,
+            "productIds": [
+              12,
+              13
+            ]
+          }
+        }
+      },
+      "errors": [
+        {
+          "status": 400,
+          "body": {
+            "success": false,
+            "message": "Dữ liệu đầu vào không hợp lệ",
+            "errors": [
+              {
+                "field": "body.productIds",
+                "message": "Cần chọn ít nhất 2 sản phẩm để so sánh"
+              }
+            ]
+          }
+        },
+        {
+          "status": 404,
+          "body": {
+            "success": false,
+            "message": "Không tìm thấy một hoặc nhiều sản phẩm đã chọn",
+            "errors": {
+              "missingProductIds": [
+                999
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "group": "Comparisons",
+      "name": "Lấy bảng so sánh",
+      "request": {
+        "method": "POST",
+        "endpoint": "/api/v1/comparisons",
+        "pathExample": "/api/v1/comparisons",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "productIds": [
+            12,
+            13
+          ]
+        }
+      },
+      "success": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "message": "Lấy dữ liệu so sánh thành công",
+          "data": {
+            "products": [
+              {
+                "id": 12,
+                "name": "Áo cotton mẫu",
+                "product_group": "Áo",
+                "brand_id": 3,
+                "description": null,
+                "price": "199000.00",
+                "sales_count": 125,
+                "image_url": "https://example.test/ao.jpg",
+                "product_url": null,
+                "specifications": {
+                  "Chất liệu": "Cotton"
+                }
+              },
+              {
+                "id": 13,
+                "name": "Áo thứ hai",
+                "product_group": "Áo",
+                "brand_id": 3,
+                "description": null,
+                "price": "199000.00",
+                "sales_count": 80,
+                "image_url": "https://example.test/ao.jpg",
+                "product_url": null,
+                "specifications": null
+              }
+            ]
+          }
+        }
+      },
+      "errors": [
+        {
+          "status": 400,
+          "body": {
+            "success": false,
+            "message": "Dữ liệu đầu vào không hợp lệ",
+            "errors": [
+              {
+                "field": "body.productIds",
+                "message": "Cần chọn ít nhất 2 sản phẩm để so sánh"
+              }
+            ]
+          }
+        },
+        {
+          "status": 404,
+          "body": {
+            "success": false,
+            "message": "Không tìm thấy một hoặc nhiều sản phẩm đã chọn",
+            "errors": {
+              "missingProductIds": [
+                999
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "group": "Comparisons",
+      "name": "Xếp hạng sản phẩm",
+      "request": {
+        "method": "POST",
+        "endpoint": "/api/v1/recommendations",
+        "pathExample": "/api/v1/recommendations",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "productIds": [
+            12,
+            13
+          ]
+        }
+      },
+      "success": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "message": "Đã tính đề xuất sản phẩm",
+          "data": {
+            "products": [
+              {
+                "id": 12,
+                "name": "Áo cotton mẫu",
+                "product_group": "Áo",
+                "brand_id": 3,
+                "description": null,
+                "price": "199000.00",
+                "sales_count": 125,
+                "image_url": "https://example.test/ao.jpg",
+                "product_url": null,
+                "specifications": {
+                  "Chất liệu": "Cotton"
+                }
+              },
+              {
+                "id": 13,
+                "name": "Áo thứ hai",
+                "product_group": "Áo",
+                "brand_id": 3,
+                "description": null,
+                "price": "199000.00",
+                "sales_count": 80,
+                "image_url": "https://example.test/ao.jpg",
+                "product_url": null,
+                "specifications": null
+              }
+            ],
+            "ranking": {
+              "productGroup": "Áo",
+              "referenceCount": 2,
+              "appliedWeights": {
+                "rating": 0.4,
+                "price": 0.4,
+                "sales": 0.2
+              },
+              "excludedComponents": [],
+              "groupRatingMean": 4.475,
+              "priorReviews": 5,
+              "results": [
+                {
+                  "productId": 12,
+                  "rank": 1,
+                  "finalScore": 97.4875,
+                  "components": {
+                    "rating": 93.71875,
+                    "price": 100,
+                    "sales": 100
+                  },
+                  "rating": {
+                    "status": "actual",
+                    "isEstimated": false,
+                    "totalReviews": 75
+                  },
+                  "reasons": [
+                    "Điểm lượt bán đóng góp thêm 20 điểm tổng so với trung bình của các sản phẩm còn lại.",
+                    "Điểm đánh giá đóng góp thêm 4,3875 điểm tổng so với trung bình của các sản phẩm còn lại."
+                  ]
+                },
+                {
+                  "productId": 13,
+                  "rank": 2,
+                  "finalScore": 73.1,
+                  "components": {
+                    "rating": 82.75,
+                    "price": 100,
+                    "sales": 0
+                  },
+                  "rating": {
+                    "status": "actual",
+                    "isEstimated": false,
+                    "totalReviews": 45
+                  },
+                  "reasons": [
+                    "Điểm giá là thành phần đóng góp nhiều điểm nhất cho sản phẩm."
+                  ]
+                }
+              ]
+            },
+            "recommendedProductIds": [
+              12
+            ],
+            "recommendation": "Đề xuất Áo cotton mẫu."
+          }
+        }
+      }
+    },
+    {
+      "group": "Decisions / Recommendations",
+      "name": "Lưu kết quả quyết định",
+      "request": {
+        "method": "POST",
+        "endpoint": "/api/v1/decisions",
+        "pathExample": "/api/v1/decisions",
+        "headers": {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer <access_token>"
+        },
+        "body": {
+          "productIds": [
+            12,
+            13
+          ],
+          "recommendation": "Ưu tiên chất liệu cotton."
+        }
+      },
+      "success": {
+        "status": 201,
+        "body": {
+          "success": true,
+          "message": "Đã lưu kết quả so sánh",
+          "data": {
+            "id": 21,
+            "user_id": 8,
+            "product_rank_1": 12,
+            "product_rank_2": 13,
+            "product_rank_3": null,
+            "product_rank_4": null,
+            "recommendation": "Ưu tiên chất liệu cotton.",
+            "created_at": "2026-01-01T08:00:00.000Z"
+          }
+        }
+      },
+      "errors": [
+        {
+          "status": 400,
+          "body": {
+            "success": false,
+            "message": "Dữ liệu đầu vào không hợp lệ",
+            "errors": [
+              {
+                "field": "body.productIds",
+                "message": "Cần chọn ít nhất 2 sản phẩm để so sánh"
+              }
+            ]
+          }
+        },
+        {
+          "status": 404,
+          "body": {
+            "success": false,
+            "message": "Không tìm thấy một hoặc nhiều sản phẩm đã chọn",
+            "errors": {
+              "missingProductIds": [
+                999
+              ]
+            }
+          }
+        },
+        {
+          "status": 409,
+          "body": {
+            "success": false,
+            "message": "Kết quả so sánh vừa lưu không còn khả dụng",
+            "errors": null
+          }
+        },
+        {
+          "status": 409,
+          "body": {
+            "success": false,
+            "message": "Tài khoản hoặc sản phẩm đã thay đổi. Vui lòng kiểm tra lại",
+            "errors": null
+          }
+        },
+        {
+          "status": 401,
+          "body": {
+            "success": false,
+            "message": "Bạn cần đăng nhập",
+            "errors": null
+          }
+        },
+        {
+          "status": 401,
+          "body": {
+            "success": false,
+            "message": "Access token không hợp lệ hoặc đã hết hạn",
+            "errors": null
+          }
+        },
+        {
+          "status": 401,
+          "body": {
+            "success": false,
+            "message": "Access token không hợp lệ",
+            "errors": null
+          }
+        },
+        {
+          "status": 401,
+          "body": {
+            "success": false,
+            "message": "Tài khoản không còn khả dụng",
+            "errors": null
+          }
+        }
+      ]
+    },
+    {
+      "group": "Comparison History",
+      "name": "Danh sách lịch sử cá nhân",
+      "request": {
+        "method": "GET",
+        "endpoint": "/api/v1/users/me/comparison-history",
+        "pathExample": "/api/v1/users/me/comparison-history",
+        "headers": {
+          "Authorization": "Bearer <access_token>"
+        },
+        "query": {
+          "page": 0,
+          "size": 8
+        }
+      },
+      "success": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "message": "Lấy lịch sử so sánh thành công",
+          "data": {
+            "items": [
+              {
+                "id": 21,
+                "user_id": 8,
+                "product_rank_1": 12,
+                "product_rank_2": 13,
+                "product_rank_3": null,
+                "product_rank_4": null,
+                "recommendation": "Ưu tiên chất liệu cotton.",
+                "created_at": "2026-01-01T08:00:00.000Z"
+              }
+            ],
+            "pagination": {
+              "page": 0,
+              "size": 8,
+              "total": 1,
+              "totalPages": 1
+            }
+          }
+        }
+      },
+      "errors": [
+        {
+          "status": 400,
+          "body": {
+            "success": false,
+            "message": "Dữ liệu đầu vào không hợp lệ",
+            "errors": [
+              {
+                "field": "query.page",
+                "message": "\"page\" must be greater than or equal to 0"
+              }
+            ]
+          }
+        },
+        {
+          "status": 401,
+          "body": {
+            "success": false,
+            "message": "Bạn cần đăng nhập",
+            "errors": null
+          }
+        },
+        {
+          "status": 401,
+          "body": {
+            "success": false,
+            "message": "Access token không hợp lệ hoặc đã hết hạn",
+            "errors": null
+          }
+        },
+        {
+          "status": 401,
+          "body": {
+            "success": false,
+            "message": "Access token không hợp lệ",
+            "errors": null
+          }
+        },
+        {
+          "status": 401,
+          "body": {
+            "success": false,
+            "message": "Tài khoản không còn khả dụng",
+            "errors": null
+          }
+        }
+      ]
+    },
+    {
+      "group": "Comparison History",
+      "name": "Chi tiết lịch sử",
+      "request": {
+        "method": "GET",
+        "endpoint": "/api/v1/users/me/comparison-history/:historyId",
+        "pathExample": "/api/v1/users/me/comparison-history/21",
+        "headers": {
+          "Authorization": "Bearer <access_token>"
+        },
+        "pathParams": {
+          "historyId": "21"
+        }
+      },
+      "success": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "message": "Lấy chi tiết lịch sử so sánh thành công",
+          "data": {
+            "id": 21,
+            "user_id": 8,
+            "product_rank_1": 12,
+            "product_rank_2": 13,
+            "product_rank_3": null,
+            "product_rank_4": null,
+            "recommendation": "Ưu tiên chất liệu cotton.",
+            "created_at": "2026-01-01T08:00:00.000Z",
+            "products": [
+              {
+                "rank": 1,
+                "id": 12,
+                "name": "Áo cotton mẫu",
+                "product_group": "Áo",
+                "brand_id": 3,
+                "description": null,
+                "price": "199000.00",
+                "sales_count": 125,
+                "image_url": "https://example.test/ao.jpg",
+                "product_url": null
+              },
+              {
+                "rank": 2,
+                "id": 13,
+                "name": "Áo thứ hai",
+                "product_group": "Áo",
+                "brand_id": 3,
+                "description": null,
+                "price": "199000.00",
+                "sales_count": 80,
+                "image_url": "https://example.test/ao.jpg",
+                "product_url": null
+              }
+            ]
+          }
+        }
+      },
+      "errors": [
+        {
+          "status": 400,
+          "body": {
+            "success": false,
+            "message": "Dữ liệu đầu vào không hợp lệ",
+            "errors": [
+              {
+                "field": "params.historyId",
+                "message": "\"historyId\" with value \"abc\" fails to match the required pattern: /^[1-9][0-9]{0,18}$/"
+              }
+            ]
+          }
+        },
+        {
+          "status": 404,
+          "body": {
+            "success": false,
+            "message": "Không tìm thấy lịch sử so sánh",
+            "errors": null
+          }
+        },
+        {
+          "status": 401,
+          "body": {
+            "success": false,
+            "message": "Bạn cần đăng nhập",
+            "errors": null
+          }
+        },
+        {
+          "status": 401,
+          "body": {
+            "success": false,
+            "message": "Access token không hợp lệ hoặc đã hết hạn",
+            "errors": null
+          }
+        },
+        {
+          "status": 401,
+          "body": {
+            "success": false,
+            "message": "Access token không hợp lệ",
+            "errors": null
+          }
+        },
+        {
+          "status": 401,
+          "body": {
+            "success": false,
+            "message": "Tài khoản không còn khả dụng",
+            "errors": null
+          }
+        }
+      ]
+    },
+    {
+      "group": "Comparison History",
+      "name": "Xóa lịch sử",
+      "request": {
+        "method": "DELETE",
+        "endpoint": "/api/v1/users/me/comparison-history/:historyId",
+        "pathExample": "/api/v1/users/me/comparison-history/21",
+        "headers": {
+          "Authorization": "Bearer <access_token>"
+        },
+        "pathParams": {
+          "historyId": "21"
+        }
+      },
+      "success": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "message": "Đã xóa lịch sử so sánh",
+          "data": {}
+        }
+      },
+      "errors": [
+        {
+          "status": 400,
+          "body": {
+            "success": false,
+            "message": "Dữ liệu đầu vào không hợp lệ",
+            "errors": [
+              {
+                "field": "params.historyId",
+                "message": "\"historyId\" with value \"abc\" fails to match the required pattern: /^[1-9][0-9]{0,18}$/"
+              }
+            ]
+          }
+        },
+        {
+          "status": 404,
+          "body": {
+            "success": false,
+            "message": "Không tìm thấy lịch sử so sánh",
+            "errors": null
+          }
+        },
+        {
+          "status": 401,
+          "body": {
+            "success": false,
+            "message": "Bạn cần đăng nhập",
+            "errors": null
+          }
+        },
+        {
+          "status": 401,
+          "body": {
+            "success": false,
+            "message": "Access token không hợp lệ hoặc đã hết hạn",
+            "errors": null
+          }
+        },
+        {
+          "status": 401,
+          "body": {
+            "success": false,
+            "message": "Access token không hợp lệ",
+            "errors": null
+          }
+        },
+        {
+          "status": 401,
+          "body": {
+            "success": false,
+            "message": "Tài khoản không còn khả dụng",
+            "errors": null
+          }
+        }
+      ]
+    },
+    {
+      "group": "Advertisements",
+      "name": "Danh sách quảng cáo hoạt động",
+      "request": {
+        "method": "GET",
+        "endpoint": "/api/v1/ads",
+        "pathExample": "/api/v1/ads",
+        "query": {
+          "page": 0,
+          "size": 8,
+          "placement": "PRODUCT_LIST_SIDEBAR",
+          "is_advertiser": true
+        }
+      },
+      "success": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "message": "Lấy danh sách quảng cáo thành công",
+          "data": {
+            "items": [
+              {
+                "id": 5,
+                "brand_id": 3,
+                "image_url": "https://example.test/banner.jpg",
+                "placement": "PRODUCT_LIST_SIDEBAR",
+                "display_order": 0,
+                "status": true,
+                "created_at": "2026-01-01T08:00:00.000Z",
+                "updated_at": "2026-01-01T08:00:00.000Z",
+                "brand": {
+                  "id": 3,
+                  "name": "Thương hiệu mẫu",
+                  "is_advertiser": true,
+                  "shopee_url": "https://shopee.vn/thuong-hieu-mau",
+                  "detail_url": "/api/v1/brands/3"
+                }
+              }
+            ],
+            "pagination": {
+              "page": 0,
+              "size": 8,
+              "total": 1,
+              "totalPages": 1
+            }
+          }
+        }
+      },
+      "errors": [
+        {
+          "status": 400,
+          "body": {
+            "success": false,
+            "message": "Dữ liệu đầu vào không hợp lệ",
+            "errors": [
+              {
+                "field": "query.placement",
+                "message": "\"placement\" must be one of [PRODUCT_LIST_SIDEBAR, PRODUCT_DETAIL_BOTTOM]"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group": "Advertisements",
+      "name": "Quảng cáo theo trang",
+      "request": {
+        "method": "GET",
+        "endpoint": "/api/v1/brand-ads",
+        "pathExample": "/api/v1/brand-ads",
+        "query": {
+          "placement": "CatalogPage"
+        }
+      },
+      "success": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "message": "Lấy danh sách quảng cáo thành công",
+          "data": [
+            {
+              "id": 5,
+              "image_url": "https://example.test/banner.jpg",
+              "placement": "CatalogPage",
+              "display_order": 1,
+              "brand": {
+                "id": 3,
+                "name": "Thương hiệu mẫu",
+                "is_advertiser": true,
+                "shopee_url": "https://shopee.vn/thuong-hieu-mau",
+                "detail_url": "/api/v1/brands/3"
+              }
+            }
+          ]
+        }
+      },
+      "errors": [
+        {
+          "status": 400,
+          "body": {
+            "success": false,
+            "message": "Dữ liệu đầu vào không hợp lệ",
+            "errors": [
+              {
+                "field": "query.placement",
+                "message": "\"placement\" is required"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

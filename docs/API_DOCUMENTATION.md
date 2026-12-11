@@ -1,0 +1,128 @@
+# Tài liệu API CHOIGEN
+
+Backend Express khai báo 35 endpoint dưới `/api/v1`, tính theo cặp HTTP method và đường dẫn. Các bảng dưới đây dùng đường dẫn tương đối với base URL. Base URL khi chạy cục bộ mặc định là `http://localhost:5000/api/v1`. Bộ [ví dụ JSON](API_EXAMPLES.json) minh họa request, response và lỗi bằng dữ liệu mẫu.
+
+## Kết nối và phản hồi
+
+- Gửi `Content-Type: application/json` khi có JSON body. Cột **Phiên** xác định endpoint công khai, yêu cầu `Authorization: Bearer <accessToken>` hoặc dùng cookie refresh.
+- Thành công trả `{"success":true,"message":"…","data":{}}`. `data` có thể là đối tượng, mảng hoặc `{}` tùy thao tác.
+- Lỗi trả `{"success":false,"message":"…","errors":null}`. Joi trả `errors` dạng mảng `{field, message}` với đường dẫn như `body.email`. Các lỗi nghiệp vụ có thể trả đối tượng riêng trong `errors`.
+- `400` là lỗi payload, validation hoặc điều kiện nghiệp vụ. `401` là lỗi thông tin xác thực. `403` áp dụng khi `/auth` từ chối `Origin`. `404` dùng cho route hoặc dữ liệu không tồn tại. `409` là trùng hoặc xung đột dữ liệu. `429` là vượt giới hạn. `500` là lỗi bất ngờ, `503` có thể xảy ra khi gửi OTP đăng ký.
+- CORS cấp quyền cho một `FRONTEND_ORIGIN` chính xác, bật credentials và expose `Retry-After`. Router `/auth` chấp nhận request thiếu `Origin`, hoặc `Origin` khớp origin Backend hay `FRONTEND_ORIGIN`. Cả `/auth` và `/users` gửi `Cache-Control: no-store`.
+
+## Quy ước validation
+
+| Dữ liệu | Ràng buộc |
+|---|---|
+| ID trong URL hoặc query | Chuỗi chữ số dương, không có số 0 ở đầu, tối đa `9223372036854775807`. ID trong response có thể là số hoặc chuỗi. |
+| Phân trang | `page` từ 0 đến 1.000.000, mặc định 0. `size` từ 1 đến 100, mặc định 8. Cả hai là số nguyên. |
+| Trang sản phẩm | Chỉ gửi một trong `size` hoặc `limit`. `sortBy` nhận `name`, `price`, `created_at`, `rating`, `sold`, mặc định `created_at`. `order` nhận `asc` hoặc `desc`, mặc định `desc`. |
+| Email và họ tên | `email` tối đa 150 ký tự, được trim và chuyển về chữ thường. `full_name` dài 1–100 ký tự sau trim. |
+| Mật khẩu | Mật khẩu đăng nhập hoặc hiện tại dài 1–72 byte UTF-8. Mật khẩu mới dài ít nhất 8 ký tự và tối đa 72 byte UTF-8. Đổi mật khẩu yêu cầu giá trị mới khác giá trị hiện tại. |
+| OTP và token tạm | `otp` là chuỗi đúng 6 chữ số. `registrationToken` và `resetToken` là chuỗi đúng 43 ký tự base64url. |
+| `productIds` | Bắt buộc có 2–4 ID khác nhau, dạng số nguyên dương an toàn của JavaScript hoặc chuỗi ID hợp lệ. `12` và `"12"` được coi là trùng. |
+| Ghi chú quyết định | `recommendation` là chuỗi tối đa 65.535 byte UTF-8, chuỗi rỗng hoặc `null`. Bỏ qua thì mặc định `null`. |
+
+Joi từ chối trường lạ trong phần request được validate. Danh sách phân trang có `data.items` và `data.pagination` gồm `page`, `size`, `total`, `totalPages`. Trang ngoài phạm vi có `items: []` và vẫn giữ metadata. Giá `DECIMAL` trả dạng chuỗi hoặc `null`.
+
+## Health
+
+| Method | Đường dẫn | Phiên | Thành công |
+|---|---|---|---|
+| GET | `/health` | Công khai | `200`, `data: {}`. Handler xác nhận Express phản hồi HTTP. |
+
+## Xác thực và hồ sơ
+
+| Method | Đường dẫn | Phiên | Body | Thành công |
+|---|---|---|---|---|
+| POST | `/auth/register` | Công khai | `full_name`, `email`, `password` | `200`, gửi OTP và trả `{registrationToken}`. |
+| POST | `/auth/verify-email` | Công khai | `email`, `otp`, `registrationToken` | `201`, tạo và trả hồ sơ. |
+| POST | `/auth/login` | Công khai | `email`, `password` | `200`, `{user, accessToken, expiresIn}` và đặt cookie refresh. |
+| POST | `/auth/logout` | Cookie nếu có | — | `200`, thu hồi phiên tương ứng nếu hợp lệ và xóa cookie. |
+| GET | `/auth/me` | JWT | — | `200`, hồ sơ của access token hiện tại. |
+| POST | `/auth/refresh-token` | Cookie | — | `200`, `{accessToken, expiresIn}` và xoay cookie. |
+| POST | `/auth/forgot-password` | Công khai | `email` | `200`, thông báo chung và `data: {}`. |
+| POST | `/auth/verify-reset-otp` | Công khai | `email`, `otp` | `200`, `{resetToken, expiresIn}`. |
+| POST | `/auth/reset-password` | Token trong body | `resetToken`, `newPassword` | `200`, cập nhật mật khẩu và xóa cookie refresh. |
+| GET | `/users/me` | JWT | — | `200`, hồ sơ hiện tại, cùng trường với `/auth/me`. |
+| PUT | `/users/me` | JWT | `full_name` | `200`, hồ sơ sau cập nhật. |
+| PUT | `/users/me/password` | JWT | `currentPassword`, `newPassword` | `200`, đổi mật khẩu và xóa cookie refresh. |
+
+Hồ sơ gồm `id`, `full_name`, `email`, `role`, `created_at`, `updated_at`. Body có trong bảng đều yêu cầu đủ các trường đã liệt kê. Login và refresh trả `expiresIn: 900`. Token đặt lại mật khẩu có `expiresIn: 300`. Cookie `choigen_refresh` có `HttpOnly`, `SameSite=Lax`, path `/api/v1/auth` và `Secure` khi chạy production. Tuổi thọ phiên refresh tối đa 7 ngày kể từ đăng nhập.
+
+Các POST trong `/auth` trừ logout chia sẻ giới hạn 100 request/IP trong 15 phút. Login có thêm giới hạn 10 request/email trong 15 phút. Đổi mật khẩu có giới hạn 10 request/tài khoản trong 15 phút. Lỗi từ middleware rate limit có `Retry-After` theo giây. Cooldown gửi lại OTP đăng ký trả `429` riêng và không có header này.
+
+Email đã dùng trả `409` khi đăng ký. OTP, token đăng ký hoặc token đặt lại hết hiệu lực trả `400`. Login sai, refresh không hợp lệ hoặc mật khẩu hiện tại sai trả `401`. Tài khoản đổi thông tin xác thực trong lúc xử lý đổi mật khẩu có thể trả `409`. Xem [quy tắc phiên và OTP](BUSINESS_RULES.md#tài-khoản-và-phiên).
+
+## Sản phẩm, thông số và đánh giá
+
+Tất cả endpoint trong bảng dùng `GET`, truy cập công khai và trả `200` khi thành công.
+
+| Method | Đường dẫn | Tham số | Dữ liệu trả về |
+|---|---|---|---|
+| GET | `/products` | Query phân trang sản phẩm, tùy chọn `keyword`, `productGroup`, `brandId` | Trang sản phẩm. `keyword` lọc tên, `productGroup` lọc theo nhóm. |
+| GET | `/products/search` | Query phân trang sản phẩm, `keyword` bắt buộc, `brandId` tùy chọn | Trang sản phẩm từ các nhóm khớp tên nhóm hoặc tên sản phẩm. |
+| GET | `/products/top-selling-categories` | — | `{items}` với tối đa 5 mục `{product_group, total_sales}` theo tổng lượt bán giảm dần. |
+| GET | `/products/top-selling-categories/:categoryName` | Tên nhóm 1–100 ký tự, encode khi đặt vào URL | Một sản phẩm có `sales_count` cao nhất. ID lớn hơn đứng trước khi hòa. |
+| GET | `/products/brands/:brandId` | ID thương hiệu, query phân trang sản phẩm, `keyword` và `productGroup` tùy chọn | Trang sản phẩm của thương hiệu. |
+| GET | `/products/:id` | ID sản phẩm | Sản phẩm với `brand`, `productSpec`, `productRating`. Quan hệ thiếu có giá trị `null`. |
+| GET | `/products/:id/specifications` | ID sản phẩm | Bản ghi `id`, `product_id`, `specifications`, `created_at`, `updated_at`, `product`. |
+| GET | `/products/:id/ratings` | ID sản phẩm | Thống kê sao kèm `id`, `product_id`, `updated_at`. |
+| GET | `/products/:id/ratings/summary` | ID sản phẩm | `average_rating`, `total_reviews`, `five_star`, `four_star`, `three_star`, `two_star`, `one_star`. |
+
+`keyword` dài 1–255 ký tự và `productGroup` dài 1–100 ký tự sau trim. `/products/search` tìm tên nhóm trước. Nếu có tên nhóm khớp đầy đủ, chỉ lấy các nhóm đó. Nếu chỉ khớp một phần, lấy các nhóm khớp một phần. Khi không có tên nhóm khớp, API tìm theo tên sản phẩm với cùng quy tắc chọn mức khớp và mở rộng kết quả sang các sản phẩm cùng nhóm. Trong nhánh tìm theo sản phẩm, tên khớp đầy đủ đứng trước tên khớp một phần, sau đó mới đến các mục còn lại trong nhóm. Sắp xếp và phân trang diễn ra sau bước ưu tiên này. Sắp theo `rating` xếp bản ghi thiếu điểm sau bản ghi có điểm. Sắp theo `sold` dùng `sales_count`.
+
+Sản phẩm gồm `id`, `product_group`, `name`, `brand_id`, `description`, `price`, `sales_count`, `image_url`, `product_url`, `created_at`, `updated_at` và các trường quan hệ. Danh sách chưa nạp các quan hệ, kể cả khi dùng rating để sắp xếp. `average_rating` trong endpoint rating là số, trong `productRating` nhúng có thể là chuỗi DECIMAL. `is_advertiser` và `status` là boolean ở API thương hiệu và quảng cáo, còn `brand` nhúng ở chi tiết sản phẩm có thể giữ giá trị SQL 0 hoặc 1.
+
+Sản phẩm, nhóm hoặc thương hiệu không tồn tại trả `404` ở endpoint chi tiết tương ứng. Thông số thiếu cũng trả `404`. Hai endpoint rating trả thống kê 0 nếu sản phẩm tồn tại mà chưa có đánh giá. Response đầy đủ khi đó có `id` và `updated_at` là `null`.
+
+## Thương hiệu và quảng cáo
+
+Tất cả endpoint trong bảng dùng `GET`, truy cập công khai và trả `200` khi thành công.
+
+| Method | Đường dẫn | Tham số | Dữ liệu trả về |
+|---|---|---|---|
+| GET | `/brands` | Query phân trang, `search`, `status`, `is_advertiser` tùy chọn | Trang thương hiệu, sắp theo tên rồi ID tăng dần. |
+| GET | `/brands/advertised` | Query phân trang, `search`, `status` tùy chọn | Trang thương hiệu có `is_advertiser=true`. |
+| GET | `/brands/:id` | ID thương hiệu | `id`, `name`, `shopee_url`, `is_advertiser`, `status`, `created_at`, `updated_at`. |
+| GET | `/brands/:id/products` | ID thương hiệu và query phân trang chung | Trang sản phẩm theo thời gian tạo và ID giảm dần. |
+| GET | `/ads` | Query phân trang, `brandId`, `is_advertiser`, `placement` tùy chọn | Trang quảng cáo có `status=true`, kèm thương hiệu. |
+| GET | `/brand-ads` | `placement` bắt buộc | Mảng banner đang bật cho trang, đặt trực tiếp trong `data`. |
+
+`search` tìm theo một phần tên thương hiệu và dài 1–100 ký tự sau trim. `status` và `is_advertiser` là boolean. Nếu thương hiệu tồn tại nhưng chưa có sản phẩm, hai API danh sách sản phẩm theo thương hiệu trả trang rỗng. ID thương hiệu không tồn tại trả `404`.
+
+Hai API quảng cáo sắp tăng dần theo `display_order`, sau đó theo ID. `brand` gồm `id`, `name`, `is_advertiser`, `shopee_url` và `detail_url`. `/ads` trả thêm `brand_id`, `status` và timestamp ở cấp quảng cáo. `/brand-ads` trả mỗi mục với `id`, `image_url`, `placement`, `display_order` và `brand`.
+
+| Vị trí dùng bởi `/brand-ads` | Giá trị filter của `/ads` |
+|---|---|
+| `CatalogPage` | `PRODUCT_LIST_SIDEBAR` |
+| `ProductDetailPage` | `PRODUCT_DETAIL_BOTTOM` |
+
+DDL hiện tại lưu cột `brand_ads.placement` bằng giá trị ở cột trái. `/brand-ads` đối chiếu cả hai cách đặt tên trong truy vấn. `/ads` so sánh trực tiếp giá trị đã validate, nên khi database dùng ENUM trong DDL hiện tại, filter ở cột phải có thể trả trang rỗng. Ví dụ JSON cho bộ lọc này minh họa database dùng bộ giá trị tương ứng ở cột phải. Dùng `/brand-ads?placement=CatalogPage` hoặc `ProductDetailPage` để lấy banner theo trang. [Schema MySQL](DATABASE_SCHEMA.md#brand_ads)
+
+## So sánh, đề xuất và lịch sử
+
+| Method | Đường dẫn | Phiên | Tham số | Thành công |
+|---|---|---|---|---|
+| POST | `/comparisons/validate` | Công khai | `{productIds}` | `200`, `{valid:true, productIds}` từ các sản phẩm đã tìm thấy. |
+| POST | `/comparisons` | Công khai | `{productIds}` | `200`, `{products}` theo thứ tự đầu vào. |
+| POST | `/recommendations` | Công khai | `{productIds}` cùng nhóm | `200`, `{products, ranking, recommendedProductIds, recommendation}`. |
+| POST | `/decisions` | JWT | `{productIds, recommendation?}` | `201`, bản ghi lịch sử đã lưu. |
+| GET | `/users/me/comparison-history` | JWT | Query phân trang chung | `200`, trang lịch sử của chính tài khoản, mục mới nhất trước. |
+| GET | `/users/me/comparison-history/:historyId` | JWT | ID lịch sử | `200`, bản ghi kèm `products` theo rank đã lưu. |
+| DELETE | `/users/me/comparison-history/:historyId` | JWT | ID lịch sử | `200`, `data: {}`. |
+
+`POST /comparisons` và `POST /recommendations` trả các sản phẩm theo thứ tự gửi, kèm `specifications` là JSON hoặc `null`. Ở API đề xuất, `ranking.results` mới là danh sách theo thứ hạng. Khi thiếu ID sản phẩm, các thao tác trên lựa chọn trả `404` và `errors.missingProductIds`. Đề xuất trả `400` cho lựa chọn khác nhóm, `409` nếu dữ liệu nhóm thay đổi giữa hai lần truy vấn và `422` nếu không có thành phần nào để chấm. Xem [công thức và dữ liệu xếp hạng](SCORING.md).
+
+`POST /decisions` ghi ID theo thứ tự client gửi vào `product_rank_1` đến `product_rank_4`. Bản ghi API gồm `id`, `user_id`, 4 trường rank, `recommendation` và `created_at`. Chi tiết bổ sung `products` gồm các sản phẩm tương ứng với ID đã lưu, có `rank` và thông tin danh mục tại thời điểm đọc. Chi tiết và xóa trả `404` giống nhau khi bản ghi vắng mặt hoặc thuộc tài khoản khác. Thay đổi khóa ngoại trong lúc lưu có thể trả `409`.
+
+## Ví dụ kiểm tra
+
+```sh
+curl "http://localhost:5000/api/v1/products?sortBy=price&order=asc&page=0&size=2"
+curl -X POST "http://localhost:5000/api/v1/comparisons/validate" \
+  -H "Content-Type: application/json" \
+  --data '{"productIds":[248,269]}'
+```
+
+Ví dụ thứ hai dùng ID từ dữ liệu mẫu. Dùng ID có trong database đang kiểm tra. Xem [các kịch bản Postman](../PHASE1.md), [hướng dẫn tích hợp Frontend](FRONTEND_INTEGRATION_GUIDE.md) và [hướng dẫn triển khai](DEPLOYMENT.md).
