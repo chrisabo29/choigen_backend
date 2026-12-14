@@ -210,9 +210,10 @@
         },
         "body": {
           "email": "demo@example.test",
-          "password": "<mat_khau_mau>"
+          "password": "<mat_khau_mau>",
+          "rememberMe": true
         },
-        "cookie": "Response đặt cookie refresh."
+        "cookie": "Response đặt cookie refresh 7 ngày khi rememberMe là true, hoặc cookie phiên nếu false hay bị bỏ qua."
       },
       "success": {
         "status": 200,
@@ -950,6 +951,11 @@
               "size": 8,
               "total": 1,
               "totalPages": 1
+            },
+            "search": {
+              "type": "group",
+              "productGroup": "Áo",
+              "matchedProductId": null
             }
           }
         }
@@ -966,6 +972,30 @@
                 "message": "\"keyword\" is required"
               }
             ]
+          }
+        },
+        {
+          "status": 400,
+          "body": {
+            "success": false,
+            "message": "Liên kết không hợp lệ. Hãy nhập link sản phẩm Shopee Việt Nam.",
+            "errors": null
+          }
+        },
+        {
+          "status": 404,
+          "body": {
+            "success": false,
+            "message": "Sản phẩm Shopee này chưa được hỗ trợ trên CHOIGEN.",
+            "errors": null
+          }
+        },
+        {
+          "status": 422,
+          "body": {
+            "success": false,
+            "message": "Dữ liệu danh mục chưa xác định được một nhóm cho sản phẩm Shopee này.",
+            "errors": null
           }
         }
       ]
@@ -1209,6 +1239,75 @@
               {
                 "field": "params.id",
                 "message": "\"id\" with value \"abc\" fails to match the required pattern: /^[1-9][0-9]{0,18}$/"
+              }
+            ]
+          }
+        },
+        {
+          "status": 404,
+          "body": {
+            "success": false,
+            "message": "Không tìm thấy sản phẩm",
+            "errors": null
+          }
+        }
+      ]
+    },
+    {
+      "group": "Products",
+      "name": "Sản phẩm liên quan",
+      "request": {
+        "method": "GET",
+        "endpoint": "/api/v1/products/:id/related",
+        "pathExample": "/api/v1/products/13/related",
+        "query": {
+          "page": 0,
+          "size": 3
+        }
+      },
+      "success": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "message": "Lấy sản phẩm liên quan thành công",
+          "data": {
+            "items": [
+              {
+                "id": 12,
+                "product_group": "Áo",
+                "name": "Áo cotton mẫu",
+                "brand_id": 3,
+                "description": null,
+                "price": "199000.00",
+                "sales_count": 125,
+                "image_url": "https://example.test/ao.jpg",
+                "product_url": null,
+                "created_at": "2026-01-01T08:00:00.000Z",
+                "updated_at": "2026-01-01T08:00:00.000Z",
+                "brand": null,
+                "productSpec": null,
+                "productRating": null
+              }
+            ],
+            "pagination": {
+              "page": 0,
+              "size": 3,
+              "total": 1,
+              "totalPages": 1
+            }
+          }
+        }
+      },
+      "errors": [
+        {
+          "status": 400,
+          "body": {
+            "success": false,
+            "message": "Dữ liệu đầu vào không hợp lệ",
+            "errors": [
+              {
+                "field": "query.size",
+                "message": "\"size\" must be greater than or equal to 1"
               }
             ]
           }
@@ -1668,6 +1767,14 @@
               ]
             }
           }
+        },
+        {
+          "status": 400,
+          "body": {
+            "success": false,
+            "message": "Chỉ có thể so sánh sản phẩm cùng nhóm",
+            "errors": null
+          }
         }
       ]
     },
@@ -1749,6 +1856,14 @@
                 999
               ]
             }
+          }
+        },
+        {
+          "status": 400,
+          "body": {
+            "success": false,
+            "message": "Chỉ có thể so sánh sản phẩm cùng nhóm",
+            "errors": null
           }
         }
       ]
@@ -1970,6 +2085,14 @@
           "body": {
             "success": false,
             "message": "Tài khoản không còn khả dụng",
+            "errors": null
+          }
+        },
+        {
+          "status": 400,
+          "body": {
+            "success": false,
+            "message": "Chỉ có thể so sánh sản phẩm cùng nhóm",
             "errors": null
           }
         }

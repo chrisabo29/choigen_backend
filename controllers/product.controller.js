@@ -31,6 +31,11 @@ class ProductController {
         const data = await ProductService.findDetails(req.validated.params.id);
         return success(res, 200, 'Lấy chi tiết sản phẩm thành công', data);
     }
+
+    static async listRelated(req, res) {
+        const data = await ProductService.findRelated(req.validated.params.id, req.validated.query);
+        return success(res, 200, 'Lấy sản phẩm liên quan thành công', data);
+    }
 }
 
 module.exports = ProductController;

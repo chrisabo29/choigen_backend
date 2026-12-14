@@ -31,12 +31,12 @@ class AuthService {
         return UserModel.create({ ...data, email });
     }
 
-    static async login({ email, password }) {
+    static async login({ email, password, rememberMe }) {
         const user = await UserModel.findByEmailWithPassword(email);
         const matches = await bcrypt.compare(password, user?.password ?? await dummyPasswordHash);
         if (!user || !matches) throw new HttpError(401, 'Email hoặc mật khẩu không chính xác');
 
-        const session = await SessionService.create(user);
+        const session = await SessionService.create(user, rememberMe);
         delete user.password;
         return { ...session, user };
     }

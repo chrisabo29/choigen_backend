@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const UserModel = require('../models/user.model');
+const SessionService = require('../services/session.service');
 const { ISSUER, AUDIENCE } = require('../config/auth');
 const HttpError = require('../utils/http-error');
 
@@ -20,6 +21,10 @@ async function authenticate(req, res, next) {
     }
     if (typeof payload.sub !== 'string' || !/^[1-9]\d{0,18}$/.test(payload.sub)) {
         throw new HttpError(401, 'Access token không hợp lệ');
+    }
+    // Access tokens already issued before the session claim was introduced expire after 15 minutes.
+    if (payload.sid !== undefined && !await SessionService.isActive(payload.sid)) {
+        throw new HttpError(401, 'Phiên làm việc không hợp lệ hoặc đã hết hạn');
     }
 
     const user = await UserModel.findById(payload.sub);

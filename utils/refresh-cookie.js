@@ -13,7 +13,9 @@ function readRefreshCookie(req) {
 }
 
 function setRefreshCookie(res, value, maxAge) {
-    res.cookie(COOKIE_NAME, value, { ...cookieOptions(), maxAge });
+    const options = cookieOptions();
+    if (maxAge !== undefined) options.maxAge = maxAge;
+    res.cookie(COOKIE_NAME, value, options);
 }
 
 function clearRefreshCookie(res) {

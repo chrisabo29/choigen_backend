@@ -47,7 +47,7 @@ Xem [ý nghĩa từng biến](../README.md#cấu-hình-backend). Dùng địa ch
 | Cùng origin | Giữ mặc định `/api/v1` của Frontend. Reverse proxy chuyển nguyên `/api/v1` và các path bên dưới sang Express. Các URL SPA như `/products/248` và `/history` trả `index.html`. Yêu cầu API không khớp giữ response JSON từ Express. |
 | Khác origin, cùng site | Đặt `VITE_API_BASE_URL` thành URL HTTPS của API lúc build. Đặt `FRONTEND_ORIGIN` thành origin HTTPS chính xác của Frontend, bỏ dấu `/` cuối. |
 
-Production đặt `Secure` trên cookie `choigen_refresh`, ngoài `HttpOnly`, `SameSite=Lax` và path `/api/v1/auth`. Thử luồng cookie trên domain thực tế. Backend mặc định bỏ qua forwarded headers. Nếu Express chỉ nhận kết nối từ proxy tin cậy, dùng `TRUST_PROXY` với IP hoặc CIDR của proxy, giữ `Host` công khai và để proxy ghi đè forwarded headers. Cấu hình này ảnh hưởng đến nhận diện HTTPS và giới hạn theo IP.
+Production đặt `Secure` trên cookie `choigen_refresh`, ngoài `HttpOnly`, `SameSite=Lax` và path `/api/v1/auth`. Kiểm tra trên domain thực tế với cả cookie ghi nhớ 7 ngày và cookie phiên. Backend mặc định bỏ qua forwarded headers. Nếu Express chỉ nhận kết nối từ proxy tin cậy, dùng `TRUST_PROXY` với IP hoặc CIDR của proxy, giữ `Host` công khai và để proxy ghi đè forwarded headers. Cấu hình này ảnh hưởng đến nhận diện HTTPS và giới hạn theo IP.
 
 ## Xác minh trên staging
 

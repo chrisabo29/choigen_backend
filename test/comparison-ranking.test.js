@@ -51,13 +51,15 @@ test('comparison is read-only and ranking runs through recommendations', async t
     }
     const recommend = (body, status) => post(body, status, '/recommendations');
 
-    const legacy = await post({ productIds: [20, 1] }, 200);
-    assert.deepEqual(Object.keys(legacy.data), ['products']);
-    assert.deepEqual(legacy.data.products.map(item => item.id), [20, 1]);
-    assert.deepEqual(legacy.data.products[1].specifications, rawSpecs);
+    const regular = await post({ productIds: [2, 1] }, 200);
+    assert.deepEqual(Object.keys(regular.data), ['products']);
+    assert.deepEqual(regular.data.products.map(item => item.id), [2, 1]);
+    assert.deepEqual(regular.data.products[1].specifications, rawSpecs);
+    await post({ productIds: [20, 1] }, 400);
+    await post({ productIds: [20, 1] }, 400, '/comparisons/validate');
     assert.equal(reference.mock.callCount(), 0);
-    const validation = await post({ productIds: [20, 1] }, 200, '/comparisons/validate');
-    assert.deepEqual(validation.data, { valid: true, productIds: [20, 1] });
+    const validation = await post({ productIds: [2, 1] }, 200, '/comparisons/validate');
+    assert.deepEqual(validation.data, { valid: true, productIds: [2, 1] });
     await post({ productIds: [1, 2], includeRanking: true }, 400);
     assert.equal(reference.mock.callCount(), 0);
     await recommend({ productIds: [20, 1] }, 400);
@@ -100,6 +102,14 @@ test('comparison is read-only and ranking runs through recommendations', async t
     });
     const token = jwt.sign({}, process.env.JWT_ACCESS_SECRET, { subject: '8', issuer: ISSUER, audience: AUDIENCE });
     const auth = { Authorization: 'Bearer ' + token };
+    const mixed = await fetch(api + '/decisions', {
+        method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ productIds: [20, 1] })
+    });
+    assert.equal(mixed.status, 400);
+    await mixed.json();
+    assert.equal(history, undefined);
+
     const saved = await fetch(api + '/decisions', {
         method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' },
         body: JSON.stringify({ productIds: ranked.data.ranking.results.map(row => row.productId), recommendation: 'Kết quả thử' })

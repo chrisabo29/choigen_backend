@@ -14,6 +14,7 @@ const ROTATE_OR_DELETE = `
     return ttl
 `;
 const TOKEN_PATTERN = /^([A-Za-z0-9_-]{43})\.([A-Za-z0-9_-]{43})$/;
+const SESSION_ID_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
 function sessionKey(id) {
     return `choigen:auth:session:${id}`;
@@ -23,8 +24,8 @@ function refreshDigest(token) {
     return digest('refresh-token', token);
 }
 
-function accessToken(userId) {
-    return jwt.sign({}, process.env.JWT_ACCESS_SECRET, {
+function accessToken(userId, sessionId) {
+    return jwt.sign({ sid: sessionId }, process.env.JWT_ACCESS_SECRET, {
         algorithm: 'HS256',
         subject: String(userId),
         issuer: ISSUER,
@@ -47,17 +48,18 @@ async function readSession(token) {
 }
 
 class SessionService {
-    static async create(user) {
+    static async create(user, rememberMe = false) {
         const id = opaqueToken();
         const refreshToken = `${id}.${opaqueToken()}`;
         const data = {
             userId: String(user.id),
             version: credentialVersion(user),
-            digest: refreshDigest(refreshToken)
+            digest: refreshDigest(refreshToken),
+            rememberMe
         };
-        const token = accessToken(user.id);
+        const token = accessToken(user.id, id);
         await redis.set(sessionKey(id), JSON.stringify(data), { expiration: { type: 'EX', value: REFRESH_SECONDS } });
-        return { accessToken: token, refreshToken, refreshMaxAge: REFRESH_SECONDS * 1000 };
+        return { accessToken: token, refreshToken, refreshMaxAge: rememberMe ? REFRESH_SECONDS * 1000 : undefined };
     }
 
     static async rotate(refreshToken) {
@@ -73,17 +75,24 @@ class SessionService {
         }
 
         const rotated = `${id}.${opaqueToken()}`;
-        const token = accessToken(user.id);
+        const token = accessToken(user.id, id);
         const next = JSON.stringify({ ...data, digest: refreshDigest(rotated) });
-        const refreshMaxAge = await redis.eval(ROTATE_OR_DELETE, { keys: [key], arguments: [raw, next] });
-        if (!refreshMaxAge) throw expired;
+        const remainingMs = await redis.eval(ROTATE_OR_DELETE, { keys: [key], arguments: [raw, next] });
+        if (!remainingMs) throw expired;
+        // Sessions created before rememberMe was added already use persistent cookies.
+        const refreshMaxAge = data.rememberMe === false ? undefined : remainingMs;
         return { accessToken: token, refreshToken: rotated, refreshMaxAge };
+    }
+
+    static async isActive(id) {
+        return typeof id === 'string' && SESSION_ID_PATTERN.test(id) && Boolean(await redis.exists(sessionKey(id)));
     }
 
     static async revoke(refreshToken) {
         const session = await readSession(refreshToken);
         if (!session) return;
-        await redis.eval(ROTATE_OR_DELETE, { keys: [session.key], arguments: [session.raw, ''] });
+        // Rotation keeps the same session ID. A verified logout revokes the entire session.
+        await redis.del(session.key);
     }
 }
 

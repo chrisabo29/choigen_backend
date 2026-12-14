@@ -1,5 +1,7 @@
 # Kiểm định xếp hạng Rating, Price và Sales
 
+Báo cáo bên dưới ghi lại lần chạy trên quy tắc so sánh trước đây. Kịch bản kiểm định hiện tại xác nhận bảng so sánh và API kiểm tra lựa chọn từ chối sản phẩm khác nhóm. Xem [hợp đồng API hiện tại](API_DOCUMENTATION.md#so-sánh-đề-xuất-và-lịch-sử).
+
 Lần chạy cục bộ ngày 11/12/2026 đã kiểm tra mô hình trên 537 sản phẩm, 70 nhóm và 4930 cặp cùng nhóm trong MySQL. Có 0 cặp thiếu toàn bộ thành phần và 0 cặp cần phân bổ lại trọng số. Có 4 sản phẩm lưu lượt bán bằng 0.
 
 Số bản ghi và SHA-256 của 537 bản ghi product_specs khớp trước và sau kiểm thử. Kiểm định MySQL dùng các truy vấn đọc.

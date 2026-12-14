@@ -1,6 +1,6 @@
 # Tài liệu API CHOIGEN
 
-Backend Express khai báo 35 endpoint dưới `/api/v1`, tính theo cặp HTTP method và đường dẫn. Các bảng dưới đây dùng đường dẫn tương đối với base URL. Base URL khi chạy cục bộ mặc định là `http://localhost:5000/api/v1`. Bộ [ví dụ JSON](API_EXAMPLES.json) minh họa request, response và lỗi bằng dữ liệu mẫu.
+Backend Express khai báo 36 endpoint dưới `/api/v1`, tính theo cặp HTTP method và đường dẫn. Các bảng dưới đây dùng đường dẫn tương đối với base URL. Base URL khi chạy cục bộ mặc định là `http://localhost:5000/api/v1`. Bộ [ví dụ JSON](API_EXAMPLES.json) minh họa request, response và lỗi bằng dữ liệu mẫu.
 
 ## Kết nối và phản hồi
 
@@ -37,8 +37,8 @@ Joi từ chối trường lạ trong phần request được validate. Danh sác
 |---|---|---|---|---|
 | POST | `/auth/register` | Công khai | `full_name`, `email`, `password` | `200`, gửi OTP và trả `{registrationToken}`. |
 | POST | `/auth/verify-email` | Công khai | `email`, `otp`, `registrationToken` | `201`, tạo và trả hồ sơ. |
-| POST | `/auth/login` | Công khai | `email`, `password` | `200`, `{user, accessToken, expiresIn}` và đặt cookie refresh. |
-| POST | `/auth/logout` | Cookie nếu có | — | `200`, thu hồi phiên tương ứng nếu hợp lệ và xóa cookie. |
+| POST | `/auth/login` | Công khai | `email`, `password`, `rememberMe` tùy chọn | `200`, `{user, accessToken, expiresIn}` và đặt cookie refresh theo lựa chọn. |
+| POST | `/auth/logout` | Cookie nếu có | — | `200`, thu hồi phiên tương ứng trong Redis và xóa cookie refresh. Access JWT gắn với phiên đó cũng mất hiệu lực. |
 | GET | `/auth/me` | JWT | — | `200`, hồ sơ của access token hiện tại. |
 | POST | `/auth/refresh-token` | Cookie | — | `200`, `{accessToken, expiresIn}` và xoay cookie. |
 | POST | `/auth/forgot-password` | Công khai | `email` | `200`, thông báo chung và `data: {}`. |
@@ -48,7 +48,9 @@ Joi từ chối trường lạ trong phần request được validate. Danh sác
 | PUT | `/users/me` | JWT | `full_name` | `200`, hồ sơ sau cập nhật. |
 | PUT | `/users/me/password` | JWT | `currentPassword`, `newPassword` | `200`, đổi mật khẩu và xóa cookie refresh. |
 
-Hồ sơ gồm `id`, `full_name`, `email`, `role`, `created_at`, `updated_at`. Body có trong bảng đều yêu cầu đủ các trường đã liệt kê. Login và refresh trả `expiresIn: 900`. Token đặt lại mật khẩu có `expiresIn: 300`. Cookie `choigen_refresh` có `HttpOnly`, `SameSite=Lax`, path `/api/v1/auth` và `Secure` khi chạy production. Tuổi thọ phiên refresh tối đa 7 ngày kể từ đăng nhập.
+Hồ sơ gồm `id`, `full_name`, `email`, `role`, `created_at`, `updated_at`. Các trường trong body là bắt buộc trừ trường đánh dấu tùy chọn. Login và refresh trả `expiresIn: 900` cho access JWT dùng Bearer. Token đặt lại mật khẩu có `expiresIn: 300`.
+
+Cookie `choigen_refresh` có `HttpOnly`, `SameSite=Lax`, path `/api/v1/auth` và `Secure` ở production. `rememberMe: true` đặt cookie trong 7 ngày. `false` hoặc bỏ qua trường này đặt cookie phiên, với thời điểm kết thúc do trình duyệt quản lý. Redis giới hạn phiên ở 7 ngày kể từ lúc đăng nhập. Refresh giữ loại cookie đã chọn và thời hạn còn lại.
 
 Các POST trong `/auth` trừ logout chia sẻ giới hạn 100 request/IP trong 15 phút. Login có thêm giới hạn 10 request/email trong 15 phút. Đổi mật khẩu có giới hạn 10 request/tài khoản trong 15 phút. Lỗi từ middleware rate limit có `Retry-After` theo giây. Cooldown gửi lại OTP đăng ký trả `429` riêng và không có header này.
 
@@ -62,17 +64,30 @@ Tất cả endpoint trong bảng dùng `GET`, truy cập công khai và trả `2
 
 | Method | Đường dẫn | Tham số | Dữ liệu trả về |
 |---|---|---|---|
-| GET | `/products` | Query phân trang sản phẩm, tùy chọn `keyword`, `productGroup`, `brandId` | Trang sản phẩm. `keyword` lọc tên, `productGroup` lọc theo nhóm. |
-| GET | `/products/search` | Query phân trang sản phẩm, `keyword` bắt buộc, `brandId` tùy chọn | Trang sản phẩm từ các nhóm khớp tên nhóm hoặc tên sản phẩm. |
+| GET | `/products` | Query phân trang sản phẩm, tùy chọn `keyword`, `productGroup`, `brandId`, `minPrice`, `maxPrice`, `minRating` | Trang sản phẩm. `keyword` lọc tên, `productGroup` lọc theo nhóm. |
+| GET | `/products/search` | Query phân trang sản phẩm, `keyword` bắt buộc, tùy chọn `brandId`, `minPrice`, `maxPrice`, `minRating` | Trang sản phẩm thuộc một nhóm đã xác định, kèm `data.search`. |
 | GET | `/products/top-selling-categories` | — | `{items}` với tối đa 5 mục `{product_group, total_sales}` theo tổng lượt bán giảm dần. |
 | GET | `/products/top-selling-categories/:categoryName` | Tên nhóm 1–100 ký tự, encode khi đặt vào URL | Một sản phẩm có `sales_count` cao nhất. ID lớn hơn đứng trước khi hòa. |
-| GET | `/products/brands/:brandId` | ID thương hiệu, query phân trang sản phẩm, `keyword` và `productGroup` tùy chọn | Trang sản phẩm của thương hiệu. |
+| GET | `/products/brands/:brandId` | ID thương hiệu, query phân trang sản phẩm, `keyword`, `productGroup`, `minPrice`, `maxPrice`, `minRating` tùy chọn | Trang sản phẩm của thương hiệu. |
 | GET | `/products/:id` | ID sản phẩm | Sản phẩm với `brand`, `productSpec`, `productRating`. Quan hệ thiếu có giá trị `null`. |
+| GET | `/products/:id/related` | ID sản phẩm, query `page` mặc định `0` và `size` mặc định `3` | Trang sản phẩm liên quan trong cùng `product_group`, đã loại sản phẩm đang xem. |
 | GET | `/products/:id/specifications` | ID sản phẩm | Bản ghi `id`, `product_id`, `specifications`, `created_at`, `updated_at`, `product`. |
 | GET | `/products/:id/ratings` | ID sản phẩm | Thống kê sao kèm `id`, `product_id`, `updated_at`. |
 | GET | `/products/:id/ratings/summary` | ID sản phẩm | `average_rating`, `total_reviews`, `five_star`, `four_star`, `three_star`, `two_star`, `one_star`. |
 
-`keyword` dài 1–255 ký tự và `productGroup` dài 1–100 ký tự sau trim. `/products/search` tìm tên nhóm trước. Nếu có tên nhóm khớp đầy đủ, chỉ lấy các nhóm đó. Nếu chỉ khớp một phần, lấy các nhóm khớp một phần. Khi không có tên nhóm khớp, API tìm theo tên sản phẩm với cùng quy tắc chọn mức khớp và mở rộng kết quả sang các sản phẩm cùng nhóm. Trong nhánh tìm theo sản phẩm, tên khớp đầy đủ đứng trước tên khớp một phần, sau đó mới đến các mục còn lại trong nhóm. Sắp xếp và phân trang diễn ra sau bước ưu tiên này. Sắp theo `rating` xếp bản ghi thiếu điểm sau bản ghi có điểm. Sắp theo `sold` dùng `sales_count`.
+`productGroup` dài 1–100 ký tự. Từ khóa văn bản dài 1–255 ký tự sau trim. `/products/search` nhận thêm link Shopee tối đa 2.048 ký tự trong cùng tham số `keyword`. Encode giá trị `keyword` khi gửi qua URL.
+
+| Kiểu `data.search.type` | Cách xác định nhóm | Thứ tự mặc định |
+|---|---|---|
+| `group` | Chọn tên nhóm khớp đầy đủ trong danh mục. | Mới nhất trước. |
+| `keyword` | Tìm tên sản phẩm trên toàn danh mục. Ưu tiên tên khớp đầy đủ, tên bắt đầu bằng cụm từ, tên chứa cụm từ, rồi tên chứa tất cả từ theo thứ tự bất kỳ. Nếu đồng hạng, ưu tiên tên ngắn hơn, lượt bán cao hơn, rồi ID thấp hơn khi chọn nhóm. | Xếp theo độ liên quan trong nhóm đã chọn, sau đó theo thời gian tạo. |
+| `shopee` | Ưu tiên URL khớp chính xác trong `products.product_url`. Sau đó đối chiếu đường dẫn hoặc cặp mã shop và sản phẩm, bỏ qua tham số theo dõi. | Sản phẩm khớp link đứng đầu trang 0. Bộ lọc và sắp xếp áp dụng cho các sản phẩm còn lại trong cùng nhóm. |
+
+`data.search` gồm `type`, `productGroup` và `matchedProductId`. Khi tìm theo link Shopee, API lấy nhóm và ID từ bản ghi đã lưu trong danh mục CHOIGEN. Từ khóa không khớp trả `200` với `items: []` và `productGroup: null`. Link không hợp lệ hoặc trỏ tới trang không phải sản phẩm trả `400`. Link sản phẩm đầy đủ hoặc rút gọn chưa có trong danh mục trả `404` với thông báo sản phẩm chưa được hỗ trợ. Link khớp nhiều nhóm trả `422`.
+
+`minPrice` và `maxPrice` nhận giá không âm, có thể dùng riêng hoặc cùng nhau. `minPrice` phải nhỏ hơn hoặc bằng `maxPrice` khi gửi cả hai. `minRating` nhận điểm từ 0 đến 5. Sản phẩm thiếu giá hoặc điểm bị loại nếu có bộ lọc tương ứng. Bộ lọc được áp dụng sau khi xác định nhóm nên một bộ lọc có thể trả trang trống trong chính nhóm đã chọn. `sortBy` tường minh dùng thứ tự đã chọn. Sắp theo `rating` để bản ghi thiếu điểm sau cùng. Sắp theo `sold` dùng `sales_count`.
+
+Sản phẩm liên quan xếp cùng `brand_id` lên trước khi sản phẩm đang xem có thương hiệu. Trong mỗi mức ưu tiên, API xếp `sales_count` giảm dần, rồi `average_rating` giảm dần và ID giảm dần để xử lý trường hợp bằng điểm. Sản phẩm chưa có đánh giá đứng sau sản phẩm có điểm khi cùng lượt bán. Nhóm chỉ có sản phẩm đang xem trả `200` với trang rỗng. ID hợp lệ nhưng không tồn tại trả `404`.
 
 Sản phẩm gồm `id`, `product_group`, `name`, `brand_id`, `description`, `price`, `sales_count`, `image_url`, `product_url`, `created_at`, `updated_at` và các trường quan hệ. Danh sách chưa nạp các quan hệ, kể cả khi dùng rating để sắp xếp. `average_rating` trong endpoint rating là số, trong `productRating` nhúng có thể là chuỗi DECIMAL. `is_advertiser` và `status` là boolean ở API thương hiệu và quảng cáo, còn `brand` nhúng ở chi tiết sản phẩm có thể giữ giá trị SQL 0 hoặc 1.
 
@@ -114,7 +129,7 @@ DDL hiện tại lưu cột `brand_ads.placement` bằng giá trị ở cột tr
 | GET | `/users/me/comparison-history/:historyId` | JWT | ID lịch sử | `200`, bản ghi kèm `products` theo rank đã lưu. |
 | DELETE | `/users/me/comparison-history/:historyId` | JWT | ID lịch sử | `200`, `data: {}`. |
 
-`POST /comparisons` và `POST /recommendations` trả các sản phẩm theo thứ tự gửi, kèm `specifications` là JSON hoặc `null`. Ở API đề xuất, `ranking.results` mới là danh sách theo thứ hạng. Khi thiếu ID sản phẩm, các thao tác trên lựa chọn trả `404` và `errors.missingProductIds`. Đề xuất trả `400` cho lựa chọn khác nhóm, `409` nếu dữ liệu nhóm thay đổi giữa hai lần truy vấn và `422` nếu không có thành phần nào để chấm. Xem [công thức và dữ liệu xếp hạng](SCORING.md).
+`POST /comparisons` và `POST /recommendations` trả các sản phẩm theo thứ tự gửi, kèm `specifications` là JSON hoặc `null`. Ở API đề xuất, `ranking.results` là danh sách theo thứ hạng. Khi thiếu ID sản phẩm, các thao tác trên lựa chọn trả `404` và `errors.missingProductIds`. Kiểm tra lựa chọn, so sánh, đề xuất và lưu quyết định trả `400` cho lựa chọn khác nhóm. Đề xuất trả `409` nếu dữ liệu nhóm thay đổi giữa hai lần truy vấn và `422` nếu không có thành phần nào để chấm. Xem [công thức và dữ liệu xếp hạng](SCORING.md).
 
 `POST /decisions` ghi ID theo thứ tự client gửi vào `product_rank_1` đến `product_rank_4`. Bản ghi API gồm `id`, `user_id`, 4 trường rank, `recommendation` và `created_at`. Chi tiết bổ sung `products` gồm các sản phẩm tương ứng với ID đã lưu, có `rank` và thông tin danh mục tại thời điểm đọc. Chi tiết và xóa trả `404` giống nhau khi bản ghi vắng mặt hoặc thuộc tài khoản khác. Thay đổi khóa ngoại trong lúc lưu có thể trả `409`.
 

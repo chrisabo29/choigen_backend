@@ -17,5 +17,6 @@ router.get('/brands/:brandId', validate({
 }), ProductController.listByBrand);
 router.use('/:id/specifications', productSpecRoutes);
 router.use('/:id/ratings', productRatingRoutes);
+router.get('/:id/related', validate({ params: schemas.idParams, query: schemas.relatedQuery }), ProductController.listRelated);
 router.get('/:id', validate({ params: schemas.idParams }), ProductController.get);
 module.exports = router;

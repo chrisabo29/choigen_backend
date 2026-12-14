@@ -18,7 +18,11 @@ module.exports = {
         registrationToken: token.required()
     }),
     verifyOtp: Joi.object({ email: email.required(), otp: otp.required() }),
-    login: Joi.object({ email: email.required(), password: existingPassword.required() }),
+    login: Joi.object({
+        email: email.required(),
+        password: existingPassword.required(),
+        rememberMe: Joi.boolean().strict().default(false)
+    }),
     forgotPassword: Joi.object({ email: email.required() }),
     resetPassword: Joi.object({ resetToken: token.required(), newPassword: newPassword.required() }),
     changePassword: Joi.object({

@@ -24,11 +24,14 @@ test('production refresh cookie remains HttpOnly, Secure and scoped to auth', ()
     const previous = process.env.NODE_ENV;
     process.env.NODE_ENV = 'production';
     try {
-        setRefreshCookie({ cookie(name, value, options) {
-            assert.equal(name, 'choigen_refresh');
-            assert.equal(value, 'fixture');
-            assert.deepEqual(options, { httpOnly: true, secure: true, sameSite: 'lax', path: '/api/v1/auth', maxAge: 1000 });
-        } }, 'fixture', 1000);
+        const baseOptions = { httpOnly: true, secure: true, sameSite: 'lax', path: '/api/v1/auth' };
+        for (const [maxAge, expected] of [[undefined, baseOptions], [1000, { ...baseOptions, maxAge: 1000 }]]) {
+            setRefreshCookie({ cookie(name, value, options) {
+                assert.equal(name, 'choigen_refresh');
+                assert.equal(value, 'fixture');
+                assert.deepEqual(options, expected);
+            } }, 'fixture', maxAge);
+        }
     } finally {
         if (previous === undefined) delete process.env.NODE_ENV;
         else process.env.NODE_ENV = previous;

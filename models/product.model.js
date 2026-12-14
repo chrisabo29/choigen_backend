@@ -20,44 +20,65 @@ function containsPattern(keyword) {
     return `%${keyword.replace(/[!%_]/g, '!$&')}%`;
 }
 
-function productFilters({ search, matchGroupName, product_group, matchedGroups, brand_id }) {
+function productFilters({ search, product_group, exactGroup, brand_id, excludeId, minPrice, maxPrice, minRating, firstProductId }) {
     const conditions = [];
     const params = [];
     if (search) {
-        const field = matchGroupName ? 'p.product_group' : 'p.name';
-        conditions.push(`${field} LIKE ? ESCAPE '!'`);
+        conditions.push("p.name LIKE ? ESCAPE '!'");
         params.push(containsPattern(search));
     }
     if (product_group !== undefined) {
         conditions.push('p.product_group = ?');
         params.push(product_group);
     }
-    if (matchedGroups) {
-        const placeholders = matchedGroups.map(() => 'HEX(?)').join(', ');
-        conditions.push(`HEX(p.product_group) IN (${placeholders})`);
-        params.push(...matchedGroups);
+    if (exactGroup !== undefined) {
+        conditions.push('p.product_group = ? AND CAST(p.product_group AS BINARY) = CAST(? AS BINARY)');
+        params.push(exactGroup, exactGroup);
     }
+    if (excludeId !== undefined) {
+        conditions.push('p.id <> ?');
+        params.push(excludeId);
+    }
+
+    const refinements = [];
+    const refinementParams = [];
     if (brand_id === null) {
-        conditions.push('p.brand_id IS NULL');
+        refinements.push('p.brand_id IS NULL');
     } else if (brand_id !== undefined) {
-        conditions.push('p.brand_id = ?');
-        params.push(brand_id);
+        refinements.push('p.brand_id = ?');
+        refinementParams.push(brand_id);
     }
+    for (const [condition, value] of [
+        ['p.price >= ?', minPrice], ['p.price <= ?', maxPrice], ['r.average_rating >= ?', minRating]
+    ]) {
+        if (value !== undefined) {
+            refinements.push(condition);
+            refinementParams.push(value);
+        }
+    }
+    if (refinements.length > 0 && firstProductId !== undefined) {
+        conditions.push(`(p.id = ? OR (${refinements.join(' AND ')}))`);
+        params.push(firstProductId);
+    } else {
+        conditions.push(...refinements);
+    }
+    params.push(...refinementParams);
     return { where: conditions.length ? `WHERE ${conditions.join(' AND ')}` : '', params };
 }
 
-async function findMatchingGroups(options, matchGroupName) {
-    const { where, params } = productFilters({ ...options, matchGroupName });
-    const field = matchGroupName ? 'p.product_group' : 'p.name';
-    const [matches] = await db.execute(
-        `SELECT p.product_group, MAX(${field} = ?) AS exact_match
-         FROM products AS p ${where}
-         GROUP BY p.product_group, HEX(p.product_group)`,
-        [options.search, ...params]
-    );
-    const exact = matches.filter(match => Number(match.exact_match) === 1);
-    return (exact.length ? exact : matches).map(match => match.product_group);
+function nameRelevance(keyword) {
+    const tokens = [...new Set(keyword.split(/\s+/))];
+    const tokenMatches = tokens.map(() => "p.name LIKE ? ESCAPE '!'").join(' AND ');
+    return {
+        sql: `CASE WHEN p.name = ? THEN 0
+                   WHEN p.name LIKE ? ESCAPE '!' THEN 1
+                   WHEN p.name LIKE ? ESCAPE '!' THEN 2
+                   WHEN ${tokenMatches} THEN 3 ELSE 4 END`,
+        params: [keyword, containsPattern(keyword).slice(1), containsPattern(keyword), ...tokens.map(containsPattern)]
+    };
 }
+
+const JOIN_RATINGS = 'LEFT JOIN product_ratings AS r ON r.product_id = p.id';
 
 class ProductModel {
     static async findById(id) {
@@ -80,8 +101,46 @@ class ProductModel {
         return rows;
     }
 
+    static async findExactGroup(keyword) {
+        const [[row]] = await db.execute(
+            `SELECT p.product_group FROM products AS p WHERE p.product_group = ?
+             ORDER BY (CAST(p.product_group AS BINARY) = CAST(? AS BINARY)) DESC, p.id ASC
+             LIMIT 1`,
+            [keyword, keyword]
+        );
+        return row?.product_group ?? null;
+    }
+
+    static async findBestSearchGroup(keyword) {
+        const relevance = nameRelevance(keyword);
+        const [[match]] = await db.execute(
+            `SELECT p.product_group, ${relevance.sql} AS relevance FROM products AS p
+             ORDER BY relevance, CHAR_LENGTH(p.name), p.sales_count DESC, p.id ASC LIMIT 1`,
+            relevance.params
+        );
+        return match && match.relevance < 4 ? match.product_group : null;
+    }
+
+    static async findLinkedProducts() {
+        const [rows] = await db.execute(
+            `SELECT id, product_group, product_url FROM products
+             WHERE product_url IS NOT NULL AND product_url <> '' ORDER BY id ASC`
+        );
+        return rows;
+    }
+
+    static async findExactProductUrlMatches(productUrl) {
+        const [rows] = await db.execute(
+            `SELECT id, product_group FROM products
+             WHERE CAST(product_url AS BINARY) = CAST(? AS BINARY) ORDER BY id ASC`,
+            [productUrl]
+        );
+        return rows;
+    }
+
     static async findAll({
-        sortBy = 'created_at', sortOrder = 'DESC', page = 0, size = 10, namePriority, ...filters
+        sortBy = 'created_at', sortOrder = 'DESC', page = 0, size = 10,
+        relevanceKeyword, firstProductId, preferredBrandId, ratingTieBreak = false, ...filters
     } = {}) {
         const sortColumn = SORT_COLUMNS.get(sortBy);
         const direction = typeof sortOrder === 'string' ? sortOrder.toUpperCase() : '';
@@ -94,36 +153,33 @@ class ProductModel {
             throw new RangeError('Invalid page or size');
         }
 
-        const { where, params } = productFilters(filters);
-        const join = sortBy === 'rating' ? 'LEFT JOIN product_ratings AS r ON r.product_id = p.id' : '';
+        const { where, params } = productFilters({ ...filters, firstProductId });
+        const join = sortBy === 'rating' || ratingTieBreak || filters.minRating !== undefined ? JOIN_RATINGS : '';
         const sortOrderBy = `${sortColumn} ${direction}`;
         const tieBreaker = sortBy === 'id' ? '' : `, p.id ${direction}`;
+        const secondaryRating = ratingTieBreak ? ', r.average_rating DESC' : '';
         const unratedLast = sortBy === 'rating' ? 'r.average_rating IS NULL, ' : '';
-        const matchingNamesFirst = namePriority
-            ? "CASE WHEN p.name = ? THEN 0 WHEN p.name LIKE ? ESCAPE '!' THEN 1 ELSE 2 END, "
-            : '';
-        const priorityParams = namePriority ? [namePriority, containsPattern(namePriority)] : [];
+        const prioritizeBrand = preferredBrandId != null;
+        const brandOrder = prioritizeBrand ? 'COALESCE(p.brand_id = ?, 0) DESC, ' : '';
+        const brandParams = prioritizeBrand ? [preferredBrandId] : [];
+        const relevance = relevanceKeyword && nameRelevance(relevanceKeyword);
+        const priority = relevance ? `${relevance.sql}, ` : firstProductId !== undefined ? '(p.id = ?) DESC, ' : '';
+        const priorityParams = relevance ? relevance.params : firstProductId !== undefined ? [firstProductId] : [];
         const [rows] = await db.execute(
             `SELECT ${LIST_COLUMNS} FROM products AS p ${join} ${where}
-             ORDER BY ${matchingNamesFirst}${unratedLast}${sortOrderBy}${tieBreaker} LIMIT ? OFFSET ?`,
-            [...params, ...priorityParams, size, offset]
+             ORDER BY ${brandOrder}${priority}${unratedLast}${sortOrderBy}${secondaryRating}${tieBreaker}
+             LIMIT ? OFFSET ?`,
+            [...params, ...brandParams, ...priorityParams, size, offset]
         );
         return rows.map(row => new Product(row));
     }
 
     static async findPage(options) {
-        if (options.groupSearch && options.search) {
-            const { search, ...groupOptions } = options;
-            const groupsByName = await findMatchingGroups(options, true);
-            const matchedGroups = groupsByName.length ? groupsByName : await findMatchingGroups(options, false);
-            if (!matchedGroups.length) return { items: [], total: 0 };
-
-            options = { ...groupOptions, matchedGroups, namePriority: groupsByName.length ? undefined : search };
-        }
         const { where, params } = productFilters(options);
+        const join = options.minRating !== undefined ? JOIN_RATINGS : '';
         const [items, [[row]]] = await Promise.all([
             ProductModel.findAll(options),
-            db.execute(`SELECT COUNT(*) AS total FROM products AS p ${where}`, params)
+            db.execute(`SELECT COUNT(*) AS total FROM products AS p ${join} ${where}`, params)
         ]);
         return { items, total: Number(row.total) };
     }

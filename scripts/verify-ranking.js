@@ -110,10 +110,10 @@ async function verifyHttp(base) {
         assert.equal(row.finalScore, examples[2].results.find(item => item.productId === row.productId).finalScore);
     }
     const mixed = { productIds: [248, 211] };
-    const regular = await call('/comparisons', 200, 'Bảng so sánh thông thường khác nhóm', { body: mixed });
+    const regular = await call('/comparisons', 200, 'Bảng so sánh các sản phẩm cùng nhóm', { body: { productIds: [248, 269] } });
     assert.deepEqual(Object.keys(regular), ['products']);
     await call('/recommendations', 400, 'Từ chối xếp hạng khác nhóm', { body: mixed });
-    await call('/comparisons/validate', 200, 'Kiểm tra lựa chọn', { body: mixed });
+    await call('/comparisons/validate', 400, 'Từ chối lựa chọn khác nhóm', { body: mixed });
     await call('/recommendations', 404, 'Từ chối sản phẩm không tồn tại',
         { body: { productIds: [248, '9223372036854775807'] } });
     const spec = await call('/products/248/specifications', 200, 'Đọc thông số từ API sản phẩm');
