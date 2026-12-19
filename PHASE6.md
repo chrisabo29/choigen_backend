@@ -1,23 +1,15 @@
 # Kiểm thử 6 · Lưu và truy xuất lịch sử
 
-Dùng `{{baseUrl}}` và Bearer token của tài khoản kiểm thử theo [kiểm thử xác thực](PHASE1.md). Chuẩn bị thêm một tài khoản thứ hai để kiểm tra quyền sở hữu.
+Đăng nhập bằng hai tài khoản thử nghiệm. Dùng `{"productIds":[1,2],"recommendation":"Ghi chú thử"}` nếu hai ID còn cùng nhóm. Chỉ xóa bản ghi vừa tạo.
 
-```json
-{
-  "productIds": [248, 269],
-  "recommendation": "Ghi chú lựa chọn thử nghiệm"
-}
-```
+| Ca / yêu cầu | Tiền điều kiện | Đầu vào | Bước thực hiện | Kết quả mong đợi |
+|---|---|---|---|---|
+| BE-T33 / BE-07 | Token chủ phiên và 2–4 sản phẩm cùng nhóm | Dữ liệu ở trên | `POST /decisions` và ghi nhận `data.id` | `201`, các vị trí khớp thứ tự gửi. |
+| BE-T34 / BE-07 | Có lịch sử vừa tạo | ID lịch sử và `page=0&size=8` | `GET /users/me/comparison-history` và đọc chi tiết `/:historyId` | `200`. Mục có ở danh sách, chi tiết giữ thứ tự ID và ghi chú. |
+| BE-T35 / BE-07 | Hai tài khoản, mục do A tạo | ID của A và token B | GET chi tiết rồi DELETE bằng B, sau đó đọc bằng A | B nhận hai phản hồi `404`, A vẫn đọc được mục. |
+| BE-T36 / BE-07 | Có mục thử của A | ID mục và token A | DELETE rồi GET lại cùng ID | `200` khi xóa; đọc lại trả `404`. |
+| BE-T37 / BE-07 | API đang chạy | Yêu cầu thiếu JWT | Gọi lưu hoặc đọc lịch sử | `401`. |
 
-Dùng ID sản phẩm có thật trong database kiểm thử. Có thể bỏ trường ghi chú.
+[Chuẩn bị kiểm thử](PHASE1.md) · [Tra cứu API](docs/API_DOCUMENTATION.md)
 
-| Bước | Request | Kết quả cần xác nhận |
-|---|---|---|
-| 1 | `POST /decisions` | `201`. Lưu `data.id` thành `historyId`. Thứ tự trong request khớp các cột rank. |
-| 2 | `GET /users/me/comparison-history?page=0&size=8` | `200`, mục mới có trong trang đầu và metadata phù hợp. |
-| 3 | `GET /users/me/comparison-history/:historyId` | `200`, chi tiết chứa ghi chú và sản phẩm đúng ID, đúng vị trí đã lưu. |
-| 4 | Lặp GET chi tiết và gọi DELETE bằng token tài khoản thứ hai | Cả hai trả `404`. Mục vẫn tồn tại khi đọc lại bằng chủ sở hữu. |
-| 5 | `DELETE /users/me/comparison-history/:historyId` bằng token chủ sở hữu | `200`, đọc lại cùng ID trả `404`. Chỉ xóa mục vừa tạo để kiểm thử. |
-| 6 | Gửi request đọc lịch sử hoặc lưu mà thiếu JWT | `401`. |
-
-Xem [quy tắc lịch sử](docs/BUSINESS_RULES.md#lịch-sử-so-sánh).
+[Quy tắc nghiệp vụ](docs/BUSINESS_RULES.md)

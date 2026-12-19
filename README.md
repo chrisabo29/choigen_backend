@@ -1,91 +1,56 @@
-# CHOIGEN Backend
+# CHOIGEN · Backend
 
-API Express của website tìm kiếm, so sánh và xếp hạng sản phẩm. Dự án gồm [Backend](./), [Frontend](../frontend/README.md) và [database](../database/).
+Backend cung cấp API cho ứng dụng hỗ trợ lựa chọn sản phẩm CHOIGEN. Từ một từ khóa hoặc liên kết sản phẩm, hệ thống tìm nhóm phù hợp trong danh mục để người dùng so sánh các lựa chọn trên cùng cơ sở.
+
+## Chức năng chính
+
+| Nghiệp vụ | Hệ thống xử lý |
+|---|---|
+| Danh mục | Tra cứu thương hiệu, sản phẩm, thông số, đánh giá tổng hợp và quảng cáo theo trang |
+| Tìm kiếm | Nhận diện nhóm từ tên, từ khóa hoặc liên kết Shopee đã lưu. Lọc theo thương hiệu, khoảng giá và mức đánh giá |
+| So sánh | Kiểm tra 2–4 sản phẩm cùng nhóm và lập bảng đối chiếu |
+| Đề xuất | Xếp hạng theo đánh giá, giá và lượt bán. Trả điểm thành phần để giải thích kết quả |
+| Tài khoản | Xác minh email bằng OTP, đăng nhập, quản lý phiên, cập nhật hồ sơ và mật khẩu |
+| Lịch sử | Lưu thứ tự sản phẩm và ghi chú, cho phép chủ tài khoản xem hoặc xóa kết quả |
+
+API danh mục hiện phục vụ tra cứu. Nhóm cung cấp dữ liệu ban đầu qua các tệp SQL của Database.
 
 ## Công nghệ và cấu trúc
 
-Backend chạy Node.js với CommonJS, Express 5, Joi, JWT qua `jsonwebtoken` và bcrypt. `googleapis` gửi email OTP qua Gmail API bằng HTTPS và OAuth 2.0. Model dùng SQL thuần qua `mysql2/promise` với MySQL 8.0.16 trở lên. Redis lưu phiên refresh, thử thách OTP, token đặt lại mật khẩu và bộ đếm giới hạn yêu cầu. Frontend dùng React và Vite.
+Node.js và Express 5 xử lý HTTP. Backend dùng mysql2 để truy vấn MySQL, Redis để quản lý phiên và OTP, Joi để kiểm tra đầu vào, bcrypt và JWT cho xác thực, Gmail API để gửi thư.
 
-```mermaid
-flowchart LR
-    UI["React"] --> API["Express routes"]
-    API --> MW["Middleware"]
-    MW --> C["Controller"]
-    C --> S["Service"]
-    S --> M["Model"]
-    M --> DB[("MySQL")]
-    S --> R[("Redis")]
-    S --> MAIL["Gmail API qua HTTPS"]
-    MW --> R
-```
+- `routes/` và `controllers/` tiếp nhận yêu cầu.
+- `middlewares/` và `validations/` kiểm tra quyền truy cập và dữ liệu.
+- `services/` xử lý nghiệp vụ, gồm cả xếp hạng trong `scoring/`.
+- `models/` truy vấn dữ liệu. `config/` chứa cấu hình kết nối và trọng số.
+- `scripts/` chứa các công cụ kiểm tra API và xếp hạng.
 
-| Thư mục hoặc file | Vai trò |
-|---|---|
-| `server.js`, `routes/` | Khởi tạo Express, kết nối dịch vụ và đăng ký router `/api/v1`. |
-| `middlewares/`, `validations/` | JWT, origin, rate limit, Joi và định dạng lỗi. |
-| `controllers/`, `services/` | Điều phối request, xử lý nghiệp vụ và tính điểm. |
-| `models/`, `entities/` | Truy vấn MySQL và biểu diễn bản ghi. |
-| `config/`, `utils/` | Kết nối, thiết lập xác thực và hàm dùng chung. |
-| `templates/`, `assets/` | Email OTP và ảnh đính kèm. |
-| `test/`, `scripts/` | Bài kiểm thử Node.js và công cụ kiểm tra với dữ liệu mẫu. |
-| `docs/`, `PHASE*.md` | Tài liệu tham chiếu và kịch bản kiểm thử theo luồng. |
+## Chạy trên máy cá nhân
 
-## Cài đặt cục bộ
+Dùng Node.js 24 và npm. Khởi động MySQL 8 và Redis. Chạy lần lượt `choigen_create_database.sql` và `choigen_insert_data.sql` trong kho Database trên cơ sở dữ liệu mới.
 
-1. Dùng Node.js 24 và npm. Khởi động MySQL và Redis. Nếu cần gửi email OTP, chuẩn bị Gmail cá nhân và cấp quyền theo [hướng dẫn Gmail API](docs/DEPLOYMENT.md#gmail-api-cho-email-otp).
-2. Với database trống, đăng nhập bằng MySQL CLI và nạp schema. Nếu đang dùng schema cũ thiếu `products.sales_count`, áp dụng [migration](../database/choigen_add_sales_count.sql) theo [hướng dẫn deploy](docs/DEPLOYMENT.md).
-3. Nếu cần danh mục cho môi trường phát triển riêng, nạp [seed mẫu](../database/choigen_insert_data.sql) sau schema. Seed có tài khoản kiểm thử. Dùng database trống đã tạo riêng để nạp seed.
-4. Trong `backend`, sao chép [.env.example](.env.example) thành `.env` và điền giá trị cục bộ. Giữ `.env` trong môi trường chạy.
+Trong PowerShell tại thư mục Backend, cài thư viện và tạo tệp cấu hình nếu chưa có.
 
-Chạy `mysql -u <user> -p` từ thư mục `backend`, rồi nhập lệnh sau trong MySQL CLI.
-
-```sql
-SOURCE ../database/choigen_create_database.sql;
-```
-
-Nạp dữ liệu mẫu khi cần.
-
-```sql
-SOURCE ../database/choigen_insert_data.sql;
-```
-
-### Cấu hình Backend
-
-| Biến | Cách dùng |
-|---|---|
-| `PORT`, `NODE_ENV` | Cổng mặc định 5000. `production` bật cờ `Secure` trên cookie refresh. |
-| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Kết nối MySQL. Cổng mặc định 3306. DDL và seed dùng database `choigen_db`. |
-| `REDIS_HOST`, `REDIS_PORT`, `REDIS_USERNAME`, `REDIS_PASSWORD` | Kết nối Redis. Host mặc định `127.0.0.1`, cổng `6379`, username `default`. |
-| `JWT_ACCESS_SECRET`, `AUTH_HMAC_SECRET` | Hai bí mật khác nhau, mỗi giá trị tối thiểu 32 byte. |
-| `GMAIL_USER` | Địa chỉ Gmail cá nhân đã cấp quyền gửi, dạng `ten@gmail.com`. Backend dùng địa chỉ này trong trường `From`. |
-| `GMAIL_CLIENT_ID` | Client ID của OAuth 2.0 client loại Web application trong Google Cloud. |
-| `GMAIL_CLIENT_SECRET` | Client secret của cùng OAuth client. Giữ ở Backend. |
-| `GMAIL_REFRESH_TOKEN` | Refresh token do tài khoản `GMAIL_USER` cấp cho cùng OAuth client với scope `https://www.googleapis.com/auth/gmail.send`. SDK dùng token này để lấy access token gửi email. Giữ ở Backend. |
-| `FRONTEND_ORIGIN` | Origin chính xác, gồm scheme và cổng nếu có, bỏ dấu `/` cuối. Dùng `http://localhost:5173` nếu Vite chạy tại địa chỉ mặc định. Có thể bỏ biến khi cùng origin. |
-| `TRUST_PROXY` | Tùy chọn cho danh sách IP hoặc CIDR của proxy đáng tin cậy. Xem [cấu hình production](docs/DEPLOYMENT.md). |
-
-Có thể chạy lệnh dưới đây hai lần để tạo hai bí mật độc lập.
-
-```sh
-node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
-```
-
-## Chạy và kiểm thử
-
-```sh
+```powershell
 npm ci
-npm run dev
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-`npm run dev` dùng `node --watch`. `npm start` chạy một tiến trình Node.js. Express chỉ bắt đầu lắng nghe sau khi kiểm tra cấu hình xác thực, kết nối MySQL và kết nối Redis. `GET /api/v1/health` kiểm tra HTTP của Express. Để chạy cả giao diện, xem [hướng dẫn Frontend](../frontend/README.md).
+Chỉnh `.env` theo máy của bạn. Giữ các giá trị riêng tư ngoài Git.
 
-| Lệnh từ thư mục Backend | Phạm vi |
+| Biến | Cách thiết lập |
 |---|---|
-| `npm test` | Kiểm thử Node.js cho xếp hạng, so sánh và cấu hình triển khai. |
-| `node scripts/smoke-api.js` | Kiểm tra API qua HTTP với MySQL và Redis cục bộ, dùng danh mục mẫu. |
-| `node scripts/verify-ranking.js` | Đọc danh mục và tạo lại báo cáo kiểm định. Xem [báo cáo và điều kiện chạy](docs/RANKING_VALIDATION.md). |
+| `NODE_ENV`, `PORT`, `FRONTEND_ORIGIN` | Dùng `development`, `5000` và `http://localhost:5173`, không thêm dấu `/` cuối địa chỉ |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Máy chủ MySQL, cổng thường dùng `3306`, tên `choigen_db` và tài khoản cục bộ |
+| `REDIS_HOST`, `REDIS_PORT`, `REDIS_USERNAME`, `REDIS_PASSWORD` | Điền theo Redis đang chạy, thường dùng cổng `6379` |
+| `JWT_ACCESS_SECRET`, `AUTH_HMAC_SECRET` | Tạo hai giá trị ngẫu nhiên độc lập, mỗi giá trị tối thiểu 32 byte |
+| `GMAIL_*` | [Thiết lập Gmail API](docs/DEPLOYMENT.md) để thử đăng ký và khôi phục mật khẩu |
 
-## Tài liệu
+Chạy `npm run dev`. Mở [trang kiểm tra API](http://localhost:5000/api/v1/health) và [danh sách sản phẩm](http://localhost:5000/api/v1/products) để kiểm tra kết nối và dữ liệu mẫu. Có thể thử danh mục và so sánh khi chưa cấu hình gửi thư.
 
-- [API và ví dụ](docs/API_DOCUMENTATION.md), [nghiệp vụ](docs/BUSINESS_RULES.md), [schema MySQL](docs/DATABASE_SCHEMA.md) và [công thức xếp hạng](docs/SCORING.md).
-- [Tích hợp Frontend](docs/FRONTEND_INTEGRATION_GUIDE.md), [kịch bản Postman](PHASE1.md) và [triển khai production](docs/DEPLOYMENT.md).
+## Tài liệu liên quan
+
+[API](docs/API_DOCUMENTATION.md) · [Nghiệp vụ](docs/BUSINESS_RULES.md) · [Kiến trúc](docs/ARCHITECTURE.md) · [Tích hợp](docs/FRONTEND_INTEGRATION_GUIDE.md) · [Kiểm thử](PHASE1.md)
+
+- [Frontend](https://github.com/chrisabo29/choigen_frontend) hiển thị kết quả cho người dùng.
+- **Database** · Cần bổ sung URL GitHub. Thư mục `database` hiện chưa cấu hình Git remote.
